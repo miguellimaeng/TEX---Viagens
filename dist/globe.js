@@ -1,10 +1,12 @@
 'use strict';
-var focusCountry;
+var focusCountry,focusIso;
 (function(){
  var wrap=document.getElementById('sphere'),canvas=document.getElementById('globe'),ctx=canvas.getContext('2d'),layer=document.getElementById('pins');
  var rad=Math.PI/180,lon=-34,lat=14,zoom=1,texture=null,tw,th,n,frame=0,last=null;
- var places=[{id:'florianopolis',lng:-50,lat:-14},{id:'lisboa',lng:-8.3,lat:39.7}];
- places.forEach(function(p){var c=cities[p.id],b=document.createElement('button');b.className='pin';b.innerHTML='<span class="flag">'+c.flag+'</span><span class="pinname">'+c.country+'</span>';b.setAttribute('aria-label','Explorar '+c.country);b.onclick=function(){chooseCountry(p.id);if(window.innerWidth<761)panel.scrollIntoView()};layer.appendChild(b);p.button=b});
+ // Países com bandeira no globo (centro aproximado). Os rótulos aparecem no país escolhido e nos países com viagens.
+ var places=[['BR',-10,-52],['PT',39.6,-8],['US',39,-98],['FR',46.6,2.4],['ES',40.3,-3.7],['IT',42.8,12.5],['GB',54,-2],['DE',51,10],['NL',52.1,5.3],['CH',46.8,8.2],['GR',39,22],['TR',39,35],['MA',31.8,-7.1],['EG',26.8,30.8],['ZA',-30.6,22.9],['AE',24,54],['IN',21,78],['TH',15.9,100.9],['CN',35.9,104.2],['JP',36.2,138.3],['AU',-25.3,133.8],['CA',56,-106],['MX',23.6,-102.5],['CO',4.6,-74],['PE',-9.2,-75],['CL',-33.5,-70.6],['AR',-34,-64],['UY',-32.8,-56]].map(function(r){return {iso:r[0],lat:r[1],lng:r[2]};});
+ places.forEach(function(p){var name=regionNames[p.iso]||p.iso,b=document.createElement('button');b.className='pin';b.innerHTML='<span class="flag">'+flagImg(p.iso)+'</span><span class="pinname">'+html(name)+'</span>';b.setAttribute('aria-label','Explorar '+name);b.onclick=function(){chooseIso(p.iso);if(window.innerWidth<761)panel.scrollIntoView()};layer.appendChild(b);p.button=b});
+ function labeled(iso){return iso===selectedIso||trips.some(function(t){return isoOf(cities[t.city])===iso;})||(!trips.length&&(iso==='US'||iso==='FR'||iso==='JP'));}
  function refresh(){if(!frame)frame=requestAnimationFrame(draw)}
  function draw(){frame=0;if(!texture)return;
  n=Math.max(230,Math.min(680,Math.round(wrap.clientWidth*(window.devicePixelRatio||1))));if(canvas.width!==n||canvas.height!==n){canvas.width=n;canvas.height=n}
@@ -15,12 +17,13 @@ var focusCountry;
  var tx=((Math.floor((lambda/(2*Math.PI)+.5)*tw)%tw)+tw)%tw,ty=Math.min(th-1,Math.max(0,Math.floor((.5-phi/Math.PI)*th))),src=4*(ty*tw+tx),dst=4*(y*n+x),light=.91+.09*z;
  out[dst]=texture[src]*light;out[dst+1]=texture[src+1]*light;out[dst+2]=texture[src+2]*light;out[dst+3]=255}}
  ctx.putImageData(img,0,0);
- places.forEach(function(p){var a=p.lat*rad,d=p.lng*rad-center,ca=Math.cos(a),xx=ca*Math.sin(d),yy=ct*Math.sin(a)-st*ca*Math.cos(d),zz=st*Math.sin(a)+ct*ca*Math.cos(d),u=50+47*zoom*xx,v=50-47*zoom*yy;p.button.hidden=zz<=0||u<1||u>99||v<1||v>99;p.button.style.left=u+'%';p.button.style.top=v+'%'});
+ places.forEach(function(p){var a=p.lat*rad,d=p.lng*rad-center,ca=Math.cos(a),xx=ca*Math.sin(d),yy=ct*Math.sin(a)-st*ca*Math.cos(d),zz=st*Math.sin(a)+ct*ca*Math.cos(d),u=50+47*zoom*xx,v=50-47*zoom*yy;p.button.hidden=zz<=0||u<1||u>99||v<1||v>99;p.button.style.left=u+'%';p.button.style.top=v+'%';var big=labeled(p.iso);p.button.classList.toggle('big',big);p.button.classList.toggle('active',p.iso===selectedIso);p.button.style.zIndex=big?3:1});
  document.getElementById('coords').textContent=Math.abs(Math.round(lat))+'° '+(lat>=0?'N':'S')+'  ·  '+Math.abs(Math.round(lon))+'° '+(lon>=0?'L':'O')
  }
  function adjust(dx,dy){lon=((lon+dx+540)%360)-180;lat=Math.max(-89,Math.min(89,lat+dy));refresh()}
  function scale(f){zoom=Math.max(.72,Math.min(2.6,zoom*f));refresh()}
- focusCountry=function(id){if(worldPlaces.has(id)){var point=worldPlaces.get(id);lon=point[4];lat=point[3];refresh();return;}var p=places.filter(function(x){return cities[x.id].country===cities[id].country})[0];if(p){lon=p.lng;lat=p.lat;refresh()}};
+ focusCountry=function(id){if(worldPlaces.has(id)){var point=worldPlaces.get(id);lon=point[4];lat=point[3];refresh();return;}focusIso(isoOf(cities[id]));};
+ focusIso=function(iso){var p=places.filter(function(x){return x.iso===iso})[0];if(p){lon=p.lng;lat=Math.max(-40,Math.min(50,p.lat));}refresh()};
  wrap.addEventListener('wheel',function(e){
   if(!e.deltaY)return;
   e.preventDefault();

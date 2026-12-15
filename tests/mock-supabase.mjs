@@ -10,7 +10,7 @@ const root = process.argv[2], port = Number(process.argv[3] || 8790);
 const users = {'ana@teste.dev': {id: 'u-ana', password: 'senha-ana-123'}, 'bruno@teste.dev': {id: 'u-bruno', password: 'senha-bruno-456'}};
 const tokens = new Map(), refresh = new Map(), rows = new Map(); // key owner|id
 let accessLifetime = 3600, offline = false;
-const types = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.jpg': 'image/jpeg'};
+const types = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2'};
 
 function send(res, status, body) {
   res.writeHead(status, {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'});

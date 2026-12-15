@@ -15,7 +15,16 @@ function notify(msg){var n=document.getElementById('notice');n.textContent=msg;c
 function persist(){if(current)current.updatedAt=new Date().toISOString();try{localStorage.setItem(key,JSON.stringify(trips));if(typeof scheduleSync==='function')scheduleSync();return true}catch(e){notify('Armazenamento indisponível. Alterações apenas nesta sessão.');return false}}
 function setView(v){view=v;document.body.className=v==='editor'||v==='saved'?'editing':'';document.getElementById('saved').className=v==='saved'||v==='editor'?'active':'';document.getElementById('explore').className=v==='home'||v==='city'?'active':''}
 function image(id,cls){if(worldPlaces.has(id))return '';return '<img class="'+cls+'" src="assets/'+id+'.jpg" alt="">'}
-function card(id,title,subtitle,action){return '<button class="card" data-action="'+action+'">'+image(id,'')+'<span><small>'+html(subtitle)+'</small><strong>'+html(title)+'</strong></span><i aria-hidden="true">›</i></button>'}
+var FLAG_CDN='assets/flags/';
+function isoOf(c){return c&&(c.iso||({'Brasil':'BR','Portugal':'PT'})[c.country])||'';}
+function flagImg(iso,emoji){iso=String(iso||'').toLowerCase();if(!/^[a-z]{2}$/.test(iso))return '<span class="flag-emoji">'+html(emoji||'🌍')+'</span>';return '<img src="'+FLAG_CDN+iso+'.svg" alt="" loading="lazy" onerror="this.outerHTML=\'<span class=flag-emoji>'+html(emoji||'')+'</span>\'">';}
+function tripsTo(id){return trips.filter(function(t){return t.city===id;}).length;}
+function airportHint(id){var a=airports.find(function(x){return x[3]===id;})||(worldPlaces.has(id)&&nearestAirport(id));return a?a[0]:'';}
+function card(id,title,subtitle,action){
+  var c=cities[id]||{},isTrip=action.indexOf('edit:')===0,mine=isTrip?0:tripsTo(id);
+  var badge=mine?'<em class="live"><i></i>'+mine+(mine>1?' viagens suas':' viagem sua')+'</em>':'';
+  return '<button class="card" data-action="'+action+'"><span class="flagc">'+flagImg(isoOf(c),c.flag)+'</span><span class="cardtext"><strong>'+html(title)+badge+'</strong><small>'+html(subtitle)+'</small></span><span class="cta">'+(isTrip?'Abrir':'Planejar')+'<b aria-hidden="true">›</b></span></button>'}
+function updateHero(){var n=document.getElementById('place-count');if(!n)return;n.textContent=worldData.places.length.toLocaleString('pt-BR');var t=document.getElementById('trip-count');if(t)t.textContent=trips.length?trips.length+(trips.length>1?' viagens na sua conta':' viagem na sua conta'):worldData.airports.length.toLocaleString('pt-BR')+' aeroportos';}
 var country='Brasil';
 var query=document.getElementById('query');
 function listings(){
@@ -31,13 +40,15 @@ function listings(){
    }
  }
  matches.forEach(function(p){var id='g'+p[0];localCity(id);ids.push(id);});
- document.getElementById('region').textContent=term?'Destinos encontrados':country;
- document.getElementById('results').innerHTML=ids.map(function(k){var c=cities[k];return card(k,c.city,term?c.country:'','city:'+k)}).join('')||'<p>Nenhum destino encontrado.</p>';
+ document.getElementById('region').textContent=term?'Resultados para “'+query.value.trim()+'”':'Destinos em '+country;
+ document.getElementById('results').innerHTML=ids.map(function(k){var c=cities[k];var ap=airportHint(k);return card(k,c.city,[term?c.country:'',ap?'Aeroporto '+ap:''].filter(Boolean).join(' · '),'city:'+k)}).join('')||'<p>Nenhum destino encontrado.</p>';
  if(term.length>=2){var box=document.getElementById('results'),button=document.createElement('button');button.textContent='Buscar mais localidades no mundo';button.onclick=function(){morePlaces(query.value.trim(),box,button);};box.appendChild(button);}
 
 }
-function home(){setView('home');panel.innerHTML='<h1 id="region"></h1><button id="world-map-toggle">Explorar mapa mundial</button><div id="world-map"></div><p class="sub">Busque uma cidade ou país, ou escolha um ponto no mapa.</p><div id="results"></div>';document.getElementById('world-map-toggle').onclick=function(){openWorldMap(document.getElementById('world-map'));this.hidden=true;};listings()}
-function chooseCountry(id){country=cities[id].country;query.value='';home();focusCountry(id)}
+function home(){setView('home');panel.innerHTML='<h1>Escolha um destino</h1><p class="region" id="region"></p><button id="world-map-toggle" class="ghost">Explorar mapa mundial</button><div id="world-map"></div><p class="sub">Busque uma cidade ou país, ou escolha um ponto no mapa.</p><div id="results"></div>';document.getElementById('world-map-toggle').onclick=function(){openWorldMap(document.getElementById('world-map'));this.hidden=true;};listings();updateHero()}
+var selectedIso='BR';
+function chooseIso(iso){selectedIso=iso;country=regionNames[iso]||country;query.value='';home();if(typeof focusIso==='function')focusIso(iso)}
+function chooseCountry(id){country=cities[id].country;selectedIso=isoOf(cities[id])||selectedIso;query.value='';home();focusCountry(id)}
 query.oninput=function(){if(view!=='home')home();else listings()};
 function back(label,action){return '<button class="back" data-action="'+action+'">‹ &nbsp;'+label+'</button>'}
 function destination(id){setView('city');var c=localCity(id);panel.innerHTML=back('Explorar','home')+'<h1>'+html(c.city)+'</h1><p>'+c.flag+' '+c.country+' · '+html(c.zone)+'</p>'+image(id,'hero')+'<div id="destination-map"></div>'+'<h2>Criar viagem</h2><form id="newtrip"><label>Nome do projeto<input required maxlength="100" name="title" value="Viagem a '+html(c.city)+'"></label><p class="note">Você pode começar sem datas e montar o roteiro depois.</p><button class="btn">Criar e abrir projeto</button></form>';if(worldPlaces.has(id))openWorldMap(document.getElementById('destination-map'),routePlaces[id][0]);document.getElementById('newtrip').onsubmit=function(e){e.preventDefault();var name=this.elements.title.value.trim();if(!name)return;var trip={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),city:id,geo:worldPlaces.get(id),title:name,stops:[],goal:0,funds:0,updatedAt:new Date().toISOString()};trips.push(trip);persist();editor(trip.id)}}
