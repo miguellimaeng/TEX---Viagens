@@ -1,0 +1,16 @@
+{
+  "nota": "Arquivos que existem no deploy dpl_fP7DWer8NWqrWWYjH1dGCQAZP6jG (15/12/2026) mas ainda não foram copiados para este repositório. O hash é o SHA-1 do conteúdo, usado pela Vercel para reaproveitar o arquivo em novos deploys.",
+  "files": {
+    "dist/assets/atlas.png": "2c15fbab3362e3fec9dc92174c54784fed3b7cfc",
+    "dist/assets/florianopolis.jpg": "1b2da417f628357f3d892599e43c292686135a0e",
+    "dist/assets/florianopolis.webp": "5f427839871c822445770ac98c118eb97911cdcb",
+    "dist/assets/lisboa.jpg": "35d0995f8e356a2ff822721dc1c0697da782afbd",
+    "dist/assets/lisboa.webp": "1c212c87706260cd98ba04cf10cef14890a3ee4a",
+    "dist/assets/rio.jpg": "66d90f633887c303ad2fc77025af3f4881b19003",
+    "dist/assets/salvador.jpg": "ebc89c7d309ed042fc1c36b138725a1ab1cab0d8",
+    "migration/world-data.js.gz": "3c0e3c9a7bfe6809cbe2f121f88836ed72daf99c",
+    "api/hoteis.mjs": "3f74c5b44cdf60210d53103c15d8fd3caa607a2f",
+    "api/tarifas.mjs": "c85cc36bb8745db9b4c6f2b862bcdaffc6934bf9",
+    "api/voos.mjs": "3831f331b3667a81df6a33030e4312c70720ab18"
+  }
+}
