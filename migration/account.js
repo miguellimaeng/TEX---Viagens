@@ -84,7 +84,7 @@ async function supabaseRequest(path,options,retried){
 function loginScreen(message){
   var old=document.getElementById('login');if(old)old.remove();
   document.body.classList.add('locked');
-  var theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content='#5a1027';
+  var theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content='#eef1ef';
   var box=document.createElement('section');box.id='login';box.setAttribute('aria-label','Entrar no TEX Viagens');
   var remembered=storageArea('localStorage')&&storageArea('localStorage').getItem('tex.viagens.lastEmail')||'';
   box.innerHTML='<div class="login-card"><p class="login-brand">TEX <span>Viagens</span></p>'+
