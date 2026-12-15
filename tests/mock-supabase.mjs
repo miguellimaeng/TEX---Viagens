@@ -1,0 +1,83 @@
+// Servidor de teste: imita a autenticação e a tabela tex_viagens_trips do Supabase
+// (com isolamento por usuário) e serve a pasta public/ gerada pelo build.
+// Uso: node tests/mock-supabase.mjs <pasta-public> <porta>
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import path from 'node:path';
+
+const root = process.argv[2], port = Number(process.argv[3] || 8790);
+const users = {'ana@teste.dev': {id: 'u-ana', password: 'senha-ana-123'}, 'bruno@teste.dev': {id: 'u-bruno', password: 'senha-bruno-456'}};
+const tokens = new Map(), refresh = new Map(), rows = new Map(); // key owner|id
+let accessLifetime = 3600, offline = false;
+const types = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.jpg': 'image/jpeg'};
+
+function send(res, status, body) {
+  res.writeHead(status, {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'});
+  res.end(body === undefined ? '' : JSON.stringify(body));
+}
+function issue(user) {
+  const access = randomUUID(), ref = randomUUID();
+  tokens.set(access, {user, exp: Date.now() / 1000 + accessLifetime});
+  refresh.set(ref, user);
+  return {access_token: access, refresh_token: ref, expires_in: accessLifetime, expires_at: Math.floor(Date.now() / 1000 + accessLifetime), user: {id: user.id, email: user.email}};
+}
+function who(req) {
+  const t = tokens.get((req.headers.authorization || '').replace('Bearer ', ''));
+  return t && t.exp > Date.now() / 1000 ? t.user : null;
+}
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (req.method === 'OPTIONS') return send(res, 204);
+  let body = '';
+  for await (const c of req) body += c;
+  const json = body ? JSON.parse(body) : null;
+  // Controles do teste
+  if (url.pathname === '/__test/expire') { tokens.clear(); if (url.searchParams.get('refresh')) refresh.clear(); return send(res, 200, {ok: true}); }
+  if (url.pathname === '/__test/offline') { offline = url.searchParams.get('on') === '1'; return send(res, 200, {offline}); }
+  if (url.pathname === '/__test/rows') return send(res, 200, [...rows.values()]);
+  if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/rest/')) {
+    if (offline) { req.socket.destroy(); return; }
+    if (req.headers.apikey !== 'sb_publishable_teste') return send(res, 401, {message: 'apikey ausente'});
+  }
+  if (url.pathname === '/auth/v1/token') {
+    const grant = url.searchParams.get('grant_type');
+    if (grant === 'password') {
+      const u = users[json.email];
+      if (!u || u.password !== json.password) return send(res, 400, {code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials'});
+      return send(res, 200, issue({id: u.id, email: json.email}));
+    }
+    if (grant === 'refresh_token') {
+      const u = refresh.get(json.refresh_token);
+      if (!u) return send(res, 400, {error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token'});
+      refresh.delete(json.refresh_token);
+      return send(res, 200, issue(u));
+    }
+  }
+  if (url.pathname === '/auth/v1/logout') return send(res, 204);
+  if (url.pathname === '/rest/v1/tex_viagens_trips') {
+    const user = who(req);
+    if (!user) return send(res, 401, {message: 'JWT expired'});
+    const id = (url.searchParams.get('id') || '').replace('eq.', ''), rev = (url.searchParams.get('revision') || '').replace('eq.', '');
+    const mine = [...rows.values()].filter(r => r.owner_id === user.id);
+    if (req.method === 'GET') return send(res, 200, mine.filter(r => !id || r.id === id).map(r => ({id: r.id, trip: r.trip, revision: r.revision})));
+    if (req.method === 'POST') {
+      if (rows.has(user.id + '|' + json.id)) return send(res, 409, {code: '23505'});
+      if (json.trip.id !== json.id) return send(res, 400, {code: '23514'});
+      const r = {owner_id: user.id, id: json.id, trip: json.trip, revision: randomUUID()};
+      rows.set(user.id + '|' + json.id, r);
+      return send(res, 201, [{revision: r.revision}]);
+    }
+    if (req.method === 'PATCH') {
+      const r = rows.get(user.id + '|' + id);
+      if (!r || (rev && r.revision !== rev)) return send(res, 200, []);
+      r.trip = json.trip; r.revision = randomUUID();
+      return send(res, 200, [{revision: r.revision}]);
+    }
+  }
+  if (url.pathname.startsWith('/api/')) return send(res, 404, {error: 'Função indisponível no teste local.'});
+  const file = path.join(root, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
+  try { const data = await readFile(file); res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'}); res.end(data); }
+  catch { res.writeHead(404); res.end(); }
+});
+server.listen(port, () => console.log('mock pronto na porta ' + port));
