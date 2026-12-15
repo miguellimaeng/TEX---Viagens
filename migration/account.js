@@ -1,6 +1,8 @@
 'use strict';
 // Conta, tela de login e sincronização automática com o Supabase.
 // Carregado antes de planning.js, world.js e app.js (ver migration/build.mjs).
+// Login temporariamente desligado para testes. Para religar, troque para true.
+var LOGIN_REQUIRED=false;
 var AUTH_KEY='tex.viagens.auth', LEGACY_TRIPS='tex-viagens.v1';
 var accountToken='', accountUser=null, authStore=null, authSession=null;
 var syncTimer=null, syncRunning=false, syncAgain=false, syncState={status:'idle',at:null,error:''};
@@ -34,7 +36,7 @@ function sessionFrom(result){
     user:{id:result.user.id,email:result.user.email}};
 }
 // Chave das viagens neste aparelho, separada por conta.
-function tripStorageKey(){return accountUser?LEGACY_TRIPS+':'+accountUser.id:'tex-viagens.visitante';}
+function tripStorageKey(){if(!LOGIN_REQUIRED)return LEGACY_TRIPS;return accountUser?LEGACY_TRIPS+':'+accountUser.id:'tex-viagens.visitante';}
 
 function AuthError(kind,message){var e=Error(message);e.kind=kind;return e;}
 async function rawSupabase(path,options){
@@ -134,7 +136,7 @@ async function logout(){
 function stripLocal(t){var c=JSON.parse(JSON.stringify(t));delete c.cloudRevision;delete c.syncedAt;return c;}
 function newer(a,b){return String(a||'')>String(b||'');}
 function scheduleSync(){
-  if(!accountUser)return;
+  if(!LOGIN_REQUIRED||!accountUser)return;
   syncState.status='pending';showSyncState();
   clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncTimer=null;syncAll();},1200);
 }
@@ -214,10 +216,12 @@ function refreshView(){if(view==='editor'&&current){var still=trips.find(functio
 // Substituem os botões manuais de cloud.js.
 function mountCloudSave(trip){
   var area=document.getElementById('cloud-save');if(!area)return;
+  if(!LOGIN_REQUIRED){area.innerHTML='<p class="note">Salvo neste aparelho. O login e a sincronização estão desligados durante os testes.</p>';return;}
   area.innerHTML='<p class="sync-state note" role="status"></p>';showSyncState();
 }
 function mountCloudList(){
   var area=document.getElementById('cloud-list');if(!area)return;
+  if(!LOGIN_REQUIRED){area.innerHTML='';return;}
   area.innerHTML='<p class="sync-state note" role="status"></p><div class="legacy-import"></div>';showSyncState();
   var legacy=legacyTrips();
   if(legacy.length){
@@ -241,6 +245,7 @@ function importLegacy(){
 
 // ---------- Inicialização ----------
 (function(){
+  if(!LOGIN_REQUIRED){document.documentElement.classList.remove('auth-gate');document.body.classList.remove('locked');return;}
   var saved=readAuth();
   if(saved){authStore=saved.store;authSession=saved.data;accountToken=saved.data.access_token;accountUser=saved.data.user;}
   var nav=document.querySelector('header nav');
@@ -252,7 +257,7 @@ function importLegacy(){
   else document.body.classList.remove('locked');
 })();
 function afterAppStart(){
-  if(!accountUser)return;
+  if(!LOGIN_REQUIRED||!accountUser)return;
   var first=false;try{first=sessionStorage.getItem('tex.viagens.afterLogin')==='1';sessionStorage.removeItem('tex.viagens.afterLogin');}catch(e){}
   if(first||!location.hash||location.hash==='#viagens')saved();
   syncAll({pull:true,onChange:refreshView});
