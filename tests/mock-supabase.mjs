@@ -75,6 +75,15 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, [{revision: r.revision}]);
     }
   }
+  if (url.pathname === '/api/voos') {
+    // Resposta no formato da função api/voos.mjs (dados de exemplo, só para testar a tela)
+    const adults = json.adults, rt = !!json.end, total = 61234 * adults;
+    return send(res, 200, {source: 'Google Voos', observed: new Date().toISOString(), adults, roundTrip: rt, link: 'https://www.google.com/travel/flights?teste',
+      request: json, offers: [
+        {kind: 'best', airline: 'LATAM', from: json.from.split(',')[0], fromName: 'Aeroporto teste A', departure: json.start + ' 08:10', to: 'FLN', toName: 'Aeroporto Hercílio Luz', arrival: json.start + ' 09:40', stops: 0, layovers: [], minutes: 90, flightNumbers: ['LA 3301'], totalCents: total, perPersonCents: 61234, baggage: ['1 bagagem de mão incluída']},
+        {kind: 'other', airline: 'GOL', from: 'SDU', fromName: 'Santos Dumont', departure: json.start + ' 13:00', to: 'FLN', toName: 'Hercílio Luz', arrival: json.start + ' 16:05', stops: 1, layovers: ['CGH'], minutes: 185, flightNumbers: ['G3 1010', 'G3 1222'], totalCents: 72000 * adults, perPersonCents: 72000, baggage: []}
+      ]});
+  }
   if (url.pathname.startsWith('/api/')) return send(res, 404, {error: 'Função indisponível no teste local.'});
   const file = path.join(root, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
   try { const data = await readFile(file); res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'}); res.end(data); }

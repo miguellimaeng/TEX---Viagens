@@ -87,3 +87,4 @@ main{grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);min-height:calc(100
 #sphere{width:min(88%,calc(100vh - 370px));min-width:300px}
 #panel .sub{font-size:16px;margin:4px 0 14px;color:#5c6763}
 @media(max-width:760px){#sphere{width:min(86vw,44vh);min-width:0}}
+.fare h3{margin:4px 0}.fare-route{margin:4px 0;font-weight:bold}.fare-airports{margin:0 0 8px;color:#5c6763;font-size:14px}.fare strong{font-size:19px}.fare p{margin:6px 0}
