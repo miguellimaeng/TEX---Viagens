@@ -150,7 +150,10 @@ function bindRouteMap(root,trip,city) {
         var wanted=mode==='bus'?['BUS','COACH']:['SUBWAY','METRO','RAIL','REGIONAL_RAIL','REGIONAL_FAST_RAIL','SUBURBAN','TRAM','LONG_DISTANCE','HIGHSPEED_RAIL'];
         var its=(data.itineraries||[]).filter(function(it){return it.legs.some(function(l){return l.mode!=='WALK';});});
         its.sort(function(a,b){var am=a.legs.some(function(l){return wanted.indexOf(l.mode)>=0;}),bm=b.legs.some(function(l){return wanted.indexOf(l.mode)>=0;});return (bm-am)||(a.duration-b.duration);});
-        if(!its.length){none('Sem linhas de transporte público para este trecho nos dados abertos disponíveis (cobertura: Transitous). Use os pontos próximos abaixo e confirme com a operadora.');return;}
+        if(!its.length){
+          var walk=(data.direct||[]).concat(data.itineraries||[]).find(function(it){return it.legs&&it.legs.every(function(l){return l.mode==='WALK';});});
+          if(walk){none('Trecho curto: o melhor caminho é a pé, cerca de '+Math.max(1,Math.round(walk.duration/60))+' min (fonte: Transitous). Escolha “A pé” para ver o percurso no mapa.');return;}
+          none('Sem linhas de transporte público para este trecho nos dados abertos disponíveis (cobertura: Transitous). Use os pontos próximos abaixo e confirme com a operadora.');return;}
         plan.querySelector('p').remove();
         its.slice(0,3).forEach(function(it,n){
           var box=document.createElement('details');if(!n)box.open=true;
