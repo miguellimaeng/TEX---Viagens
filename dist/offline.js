@@ -39,7 +39,9 @@ function offlineGuide(trip,now){
       part+='<p>'+html(routeModes[mode].label)+' até '+html(trip.stops[i+1])+'</p>';
       if(routeModes[mode].transit){
         var pins=(trip.transitPoints||{})[key]||[];
-        ['Embarque','Desembarque'].forEach(function(label,j){var pin=pins[j];part+='<p>'+label+' · '+(pin?html(pin.name)+html(position(pin.point)):'Ponto pendente')+'</p>';});
+        var saved=(trip.transitPlans||{})[key];
+        if(saved)part+='<p><b>'+html(saved.summary)+' · cerca de '+saved.minutes+' min</b></p><ol>'+saved.steps.map(function(t){return '<li>'+html(t)+'</li>';}).join('')+'</ol>';
+        else ['Embarque','Desembarque'].forEach(function(label,j){var pin=pins[j];part+='<p>'+label+' · '+(pin?html(pin.name)+html(position(pin.point)):'Ponto pendente')+'</p>';});
       }else{
         var path=storedPath(trip,i,mode);
         part+=path?pathImage(path.coords)+'<p>Traçado esquemático · '+Math.round(path.meters)+' m · '+Math.max(1,Math.round(path.seconds/60))+' min</p>':'<p>Traçado ainda não salvo. Consulte este trecho com internet antes de baixar novamente.</p>';

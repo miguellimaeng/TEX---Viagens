@@ -63,6 +63,8 @@ async function mountRemoteAssistant(area,trip,context){
   };render();
 }
 
+var amenityPt={'Free Wi-Fi':'Wi-Fi grátis','Wi-Fi':'Wi-Fi','Free breakfast':'Café da manhã grátis','Breakfast':'Café da manhã','Free parking':'Estacionamento grátis','Parking':'Estacionamento','Paid parking':'Estacionamento pago','Outdoor pool':'Piscina externa','Indoor pool':'Piscina coberta','Pool':'Piscina','Air conditioning':'Ar-condicionado','Beach access':'Acesso à praia','Bar':'Bar','Restaurant':'Restaurante','Pet-friendly':'Aceita animais','Kitchen in some rooms':'Cozinha em alguns quartos','Kitchen':'Cozinha','Fitness centre':'Academia','Fitness center':'Academia','Spa':'Spa','Airport shuttle':'Traslado do aeroporto','Room service':'Serviço de quarto','Laundry service':'Lavanderia','Accessible':'Acessível','Hot tub':'Banheira de hidromassagem','Business centre':'Centro de negócios','Kid-friendly':'Bom para crianças','Smoke-free property':'Proibido fumar'};
+function ptAmenity(a){return amenityPt[a]||a;}
 function mountHotels(holder,trip,refresh){
   var section=document.createElement('section');
   section.className='quote-form hotel-search';
@@ -92,12 +94,12 @@ function mountHotels(holder,trip,refresh){
       status.textContent=data.offers.length?data.offers.length+' hospedagens · '+data.nights+(data.nights>1?' noites':' noite')+' · '+data.people+(data.people>1?' adultos':' adulto')+' · Google Hotéis · consulta em '+stamp(data.observed):'Nenhuma hospedagem retornada para estas datas.';
       data.offers.forEach(function(o){
         var el=document.createElement('article');el.className='offer hotel';
-        var meta=[o.type,o.stars?o.stars+' estrelas':'',o.rating?'nota '+String(o.rating).replace('.',',')+(o.reviews?' ('+o.reviews.toLocaleString('pt-BR')+' avaliações)':''):''].filter(Boolean).join(' · ');
+        var meta=[o.type?o.type.charAt(0).toUpperCase()+o.type.slice(1):'',o.stars?o.stars+(o.stars>1?' estrelas':' estrela'):'',o.rating?'nota '+String(o.rating).replace('.',',')+(o.reviews?' ('+o.reviews.toLocaleString('pt-BR')+' avaliações)':''):''].filter(Boolean).join(' · ');
         el.innerHTML='<small>'+html(meta||'Hospedagem')+'</small><h3>'+html(o.name)+'</h3>'+
           '<strong>'+money(o.totalCents/100)+' pela estadia</strong>'+
           '<p>'+money(o.perNightCents/100)+' por noite · '+data.nights+(data.nights>1?' noites':' noite')+'</p>'+
           '<p class="note">'+(o.estimated?'Total estimado: diária × noites (a fonte não informou o total). ':'')+(o.beforeTaxesCents&&o.beforeTaxesCents!==o.totalCents?'Sem impostos e taxas: '+money(o.beforeTaxesCents/100)+'. ':'Impostos e taxas incluídos quando informados pela fonte. ')+'</p>'+
-          (o.amenities.length?'<p class="note">'+html(o.amenities.join(' · '))+'</p>':'')+
+          (o.amenities.length?'<p class="note">'+html(o.amenities.map(ptAmenity).join(' · '))+'</p>':'')+
           '<div class="row"><button type="button" class="save">Guardar cotação</button>'+(o.token?'<button type="button" class="vendors">Comparar vendedores</button>':'')+'</div><div class="vendor-list"></div>';
         saveQuote(el.querySelector('.save'),o.name,o.totalCents,plan,data);
         var v=el.querySelector('.vendors');

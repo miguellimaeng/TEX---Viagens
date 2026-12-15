@@ -37,6 +37,23 @@ function savedMode(trip,index){
   var mode=trip.transport && trip.transport[legKey(trip.stops,index)];
   return Object.prototype.hasOwnProperty.call(routeModes,mode)?mode:'foot';
 }
+// Transporte público: itinerários do Transitous (dados abertos GTFS das operadoras, horários programados).
+var transitModeNames={BUS:'ônibus',COACH:'ônibus rodoviário',SUBWAY:'metrô',METRO:'metrô',RAIL:'trem',REGIONAL_RAIL:'trem regional',REGIONAL_FAST_RAIL:'trem regional',LONG_DISTANCE:'trem de longa distância',HIGHSPEED_RAIL:'trem de alta velocidade',SUBURBAN:'trem urbano',TRAM:'VLT/bonde',FERRY:'barca',CABLE_CAR:'teleférico',FUNICULAR:'funicular',AERIAL_LIFT:'teleférico',AIRPLANE:'avião'};
+function transitClock(iso,tz){try{return new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:tz||undefined});}catch(e){return new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}}
+function transitStepText(leg){
+  var tz=leg.from&&leg.from.tz,min=Math.max(1,Math.round((leg.duration||0)/60));
+  var to=leg.to&&leg.to.name==='END'?'o destino':(leg.to&&leg.to.name)||'o próximo ponto';
+  if(leg.mode==='WALK')return 'Caminhe cerca de '+min+' min'+(leg.distance?' ('+Math.round(leg.distance)+' m)':'')+' até '+to+'.';
+  var kind=transitModeNames[leg.mode]||'transporte',line=leg.routeShortName||leg.displayName||'';
+  var stops=(leg.intermediateStops||[]).length+1;
+  return 'Pegue o '+kind+(line?' '+line:'')+(leg.routeLongName?' ('+leg.routeLongName+')':'')+(leg.headsign?', sentido '+leg.headsign:'')+(leg.agencyName?', operado por '+leg.agencyName:'')+'. '+
+    'Embarque em '+(leg.from&&leg.from.name||'ponto de partida')+' às '+transitClock(leg.startTime,tz)+' e desça em '+to+' às '+transitClock(leg.endTime,tz)+' ('+stops+(stops>1?' paradas':' parada')+').';
+}
+function transitPlanUrl(from,to,when){
+  var u=new URL('https://api.transitous.org/api/v1/plan');
+  u.searchParams.set('fromPlace',from[0]+','+from[1]);u.searchParams.set('toPlace',to[0]+','+to[1]);u.searchParams.set('time',when.toISOString());
+  return u.href;
+}
 function bindRouteMap(root,trip,city) {
   var view=root.querySelector('#leg-view'), list=root.querySelector('.walks');
   var map, layers, status, manual, generation=0, endpoints, labels, mode, currentKey;
@@ -118,6 +135,38 @@ function bindRouteMap(root,trip,city) {
     var key=currentKey+':'+mode;
     var entries=(trip.transitPoints||{})[key]||[null,null];
     var points=endpoints.slice();
+    var plan=document.createElement('section');plan.className='transit-plan';
+    plan.innerHTML='<strong>Como ir de transporte público</strong><p class="note">Consultando linhas e horários…</p>';
+    area.appendChild(plan);
+    (function(g){
+      var trip0=(trip.plan&&trip.plan.start)?new Date(trip.plan.start+'T12:00:00Z'):new Date();
+      if(trip0<new Date())trip0=new Date();
+      var xhr=new XMLHttpRequest();xhr.open('GET',transitPlanUrl(endpoints[0],endpoints[1],trip0));xhr.timeout=15000;
+      function none(msg){if(valid(g))plan.querySelector('p').textContent=msg;}
+      xhr.onerror=xhr.ontimeout=function(){none('Não foi possível consultar as linhas agora. Use os pontos próximos abaixo.');};
+      xhr.onload=function(){
+        if(!valid(g))return;
+        var data;try{data=JSON.parse(xhr.responseText);}catch(e){none('Resposta inválida do serviço de transporte.');return;}
+        var wanted=mode==='bus'?['BUS','COACH']:['SUBWAY','METRO','RAIL','REGIONAL_RAIL','REGIONAL_FAST_RAIL','SUBURBAN','TRAM','LONG_DISTANCE','HIGHSPEED_RAIL'];
+        var its=(data.itineraries||[]).filter(function(it){return it.legs.some(function(l){return l.mode!=='WALK';});});
+        its.sort(function(a,b){var am=a.legs.some(function(l){return wanted.indexOf(l.mode)>=0;}),bm=b.legs.some(function(l){return wanted.indexOf(l.mode)>=0;});return (bm-am)||(a.duration-b.duration);});
+        if(!its.length){none('Sem linhas de transporte público para este trecho nos dados abertos disponíveis (cobertura: Transitous). Use os pontos próximos abaixo e confirme com a operadora.');return;}
+        plan.querySelector('p').remove();
+        its.slice(0,3).forEach(function(it,n){
+          var box=document.createElement('details');if(!n)box.open=true;
+          var lines=it.legs.filter(function(l){return l.mode!=='WALK';}).map(function(l){return (transitModeNames[l.mode]||'')+' '+(l.routeShortName||'');}).join(' → ');
+          box.innerHTML='<summary>Opção '+(n+1)+': '+html(lines)+' · '+Math.round(it.duration/60)+' min · '+(it.transfers?it.transfers+(it.transfers>1?' baldeações':' baldeação'):'sem baldeação')+'</summary><ol></ol>';
+          var steps=it.legs.map(transitStepText);
+          steps.forEach(function(t){var li=document.createElement('li');li.textContent=t;box.querySelector('ol').appendChild(li);});
+          var keep=document.createElement('button');keep.type='button';keep.textContent='Usar esta opção no guia';
+          keep.onclick=function(){if(!trip.transitPlans)trip.transitPlans={};trip.transitPlans[key]={summary:lines,minutes:Math.round(it.duration/60),steps:steps};persist();keep.disabled=true;keep.textContent='Salva no guia offline';};
+          if(trip.transitPlans&&trip.transitPlans[key]&&trip.transitPlans[key].summary===lines){keep.disabled=true;keep.textContent='Salva no guia offline';}
+          box.appendChild(keep);plan.appendChild(box);
+        });
+        var src=document.createElement('p');src.className='note';src.textContent='Fonte: Transitous (dados abertos das operadoras, horários programados, sem tempo real). Horários de '+(trip.plan&&trip.plan.start?'referência para '+dateLabel(trip.plan.start):'hoje')+'. Confirme com a operadora.';plan.appendChild(src);
+      };
+      xhr.send();
+    })(generation);
     ['Embarque','Desembarque'].forEach(function(label,i){
       if(entries[i]){
         var item=entries[i];
