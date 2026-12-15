@@ -26,6 +26,19 @@ with sync_playwright() as p:
     first.locator('button').click(); expect(first.locator('button')).to_have_text('Cotação guardada')
     expect(pg.locator('#offers .offer')).to_have_count(1); expect(pg.locator('#offers')).to_contain_text('R$ 1.224,68')
     pg.click('#offers [data-choice="0"]'); expect(pg.locator('#quote-total')).to_contain_text('R$ 1.224,68')
+    # Hotéis: lista, vendedores e orçamento planejado
+    pg.click('.hotel-search .btn'); expect(pg.locator('.hotel')).to_have_count(2)
+    h=pg.locator('.hotel').first
+    expect(h).to_contain_text('R$ 1.500,00 pela estadia'); expect(h).to_contain_text('R$ 500,00 por noite · 3 noites'); expect(h).to_contain_text('Sem impostos e taxas: R$ 1.350,00')
+    expect(pg.locator('.hotel').nth(1)).to_contain_text('Total estimado')
+    h.locator('.vendors').click(); expect(h.locator('.vendor')).to_have_count(2)
+    h.locator('.vendor button').nth(1).click()
+    expect(pg.locator('#offers .offer')).to_have_count(2)
+    pg.click('#offers [data-choice="1"]')
+    expect(pg.locator('#quote-total')).to_contain_text('Planejado (cotações escolhidas): R$ 2.614,68')
+    # Retirar a passagem do orçamento recalcula o total
+    pg.click('#offers [data-choice="0"]'); expect(pg.locator('#quote-total')).to_contain_text('Planejado (cotações escolhidas): R$ 1.390,00')
+    print('hotéis e orçamento OK')
     # Tóquio: grupo Haneda + Narita
     pg.click('#explore'); pg.fill('#query','Tóquio'); pg.click('#results .card >> nth=0'); pg.click('#newtrip .btn')
     print('destino Tóquio:', pg.locator('.fare-search [name=arrival]').input_value())

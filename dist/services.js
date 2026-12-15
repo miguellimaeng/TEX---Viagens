@@ -65,31 +65,57 @@ async function mountRemoteAssistant(area,trip,context){
 
 function mountHotels(holder,trip,refresh){
   var section=document.createElement('section');
-  section.className='quote-form';
-  section.innerHTML='<h3>Hotéis em '+html(cities[trip.city].city)+'</h3><p>Use as datas e a quantidade de adultos salvas no planejamento.</p><button type="button">Consultar hotéis</button><div role="status"></div>';
+  section.className='quote-form hotel-search';
+  section.innerHTML='<h3>Hotéis em '+html(cities[trip.city].city)+'</h3><p class="note">Usa as datas e a quantidade de adultos de “Datas, viajantes e origem”. Preços do Google Hotéis.</p><button type="button" class="btn">Consultar hotéis</button><p class="hotel-status" role="status"></p><div class="hotel-results"></div>';
   holder.appendChild(section);
-  var button=section.querySelector('button'),output=section.querySelector('[role=status]');
+  var button=section.querySelector('button'),status=section.querySelector('.hotel-status'),output=section.querySelector('.hotel-results');
+  function headers(){var h={'Content-Type':'application/json'};if(typeof accountToken!=='undefined'&&accountToken)h.Authorization='Bearer '+accountToken;return h;}
+  function body(plan,token){return JSON.stringify({city:trip.city,place:cities[trip.city].city+', '+cities[trip.city].country,start:plan.start,end:plan.end,people:Number(plan.people)||1,token:token});}
+  function stamp(d){return new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});}
+  function saveQuote(btn,name,totalCents,plan,data,extra){
+    var key='hotel|'+name+'|'+plan.start+'|'+plan.end+'|'+totalCents;
+    if((trip.quotes||[]).some(function(q){return q.quoteKey===key;})){btn.disabled=true;btn.textContent='Cotação guardada';return;}
+    btn.onclick=function(){
+      trip.quotes.push({kind:'Hospedagem',provider:name+' · '+data.nights+(data.nights>1?' noites':' noite')+' · '+dateLabel(plan.start)+' a '+dateLabel(plan.end)+(extra?' · '+extra:'')+' · Google Hotéis',
+        cents:totalCents,nights:data.nights,people:Number(plan.people)||1,url:'',source:'Google Hotéis',date:data.observed,selected:false,quoteKey:key});
+      if(!persist()){trip.quotes.pop();return;}btn.disabled=true;btn.textContent='Cotação guardada';refresh();
+    };
+  }
   button.onclick=async function(){
     var plan=trip.plan||{};
-    if(!plan.start||!plan.end||plan.end<=plan.start){output.textContent='Informe entrada e saída em Datas, viajantes e origem.';return;}
-    button.disabled=true;output.textContent='Consultando hospedagens…';
+    if(!plan.start||!plan.end||plan.end<=plan.start){status.textContent='Informe entrada e saída em “Datas, viajantes e origem”.';return;}
+    button.disabled=true;status.textContent='Consultando o Google Hotéis…';output.textContent='';
     try{
-      var headers={'Content-Type':'application/json'};
-      if(typeof accountToken!=='undefined'&&accountToken)headers.Authorization='Bearer '+accountToken;
-      var response=await fetch('/api/hoteis',{method:'POST',headers:headers,body:JSON.stringify({city:trip.city,place:cities[trip.city].city+", "+cities[trip.city].country,start:plan.start,end:plan.end,people:Number(plan.people)||1})});
+      var response=await fetch('/api/hoteis',{method:'POST',headers:headers(),body:body(plan)});
       var data=await response.json();
       if(!response.ok)throw Error(data.error||'Consulta indisponível.');
-      output.textContent=data.offers.length?'Google Hotéis · valor total pela estadia':'Nenhuma oferta retornada para estas datas.';
-      data.offers.forEach(function(offer){
-        var row=document.createElement('article'),save=document.createElement('button');
-        row.className='offer';row.textContent=offer.name+' · '+money(offer.amount)+' ';
-        save.type='button';save.textContent='Guardar cotação';
-        save.onclick=function(){
-          trip.quotes.push({kind:'Hospedagem',provider:offer.name+' · '+plan.start+' a '+plan.end,cents:Math.round(offer.amount*100),date:new Date().toISOString(),selected:false});
-          if(!persist()){trip.quotes.pop();return;}save.disabled=true;save.textContent='Salva';refresh();
+      status.textContent=data.offers.length?data.offers.length+' hospedagens · '+data.nights+(data.nights>1?' noites':' noite')+' · '+data.people+(data.people>1?' adultos':' adulto')+' · Google Hotéis · consulta em '+stamp(data.observed):'Nenhuma hospedagem retornada para estas datas.';
+      data.offers.forEach(function(o){
+        var el=document.createElement('article');el.className='offer hotel';
+        var meta=[o.type,o.stars?o.stars+' estrelas':'',o.rating?'nota '+String(o.rating).replace('.',',')+(o.reviews?' ('+o.reviews.toLocaleString('pt-BR')+' avaliações)':''):''].filter(Boolean).join(' · ');
+        el.innerHTML='<small>'+html(meta||'Hospedagem')+'</small><h3>'+html(o.name)+'</h3>'+
+          '<strong>'+money(o.totalCents/100)+' pela estadia</strong>'+
+          '<p>'+money(o.perNightCents/100)+' por noite · '+data.nights+(data.nights>1?' noites':' noite')+'</p>'+
+          '<p class="note">'+(o.estimated?'Total estimado: diária × noites (a fonte não informou o total). ':'')+(o.beforeTaxesCents&&o.beforeTaxesCents!==o.totalCents?'Sem impostos e taxas: '+money(o.beforeTaxesCents/100)+'. ':'Impostos e taxas incluídos quando informados pela fonte. ')+'</p>'+
+          (o.amenities.length?'<p class="note">'+html(o.amenities.join(' · '))+'</p>':'')+
+          '<div class="row"><button type="button" class="save">Guardar cotação</button>'+(o.token?'<button type="button" class="vendors">Comparar vendedores</button>':'')+'</div><div class="vendor-list"></div>';
+        saveQuote(el.querySelector('.save'),o.name,o.totalCents,plan,data);
+        var v=el.querySelector('.vendors');
+        if(v)v.onclick=async function(){
+          var list=el.querySelector('.vendor-list');v.disabled=true;list.textContent='Consultando vendedores…';
+          try{
+            var r=await fetch('/api/hoteis',{method:'POST',headers:headers(),body:body(plan,o.token)});var d=await r.json();
+            if(!r.ok)throw Error(d.error||'Consulta indisponível.');
+            list.textContent=d.vendors.length?'':'O Google Hotéis não listou vendedores para este hotel.';
+            d.vendors.forEach(function(x){
+              var row=document.createElement('div');row.className='vendor';
+              row.innerHTML='<span><b>'+html(x.source)+'</b>'+(x.official?' · site oficial':'')+'<br>'+money(x.totalCents/100)+' pela estadia'+(x.estimated?' (estimado)':'')+(x.beforeTaxesCents&&x.beforeTaxesCents!==x.totalCents?' · sem taxas '+money(x.beforeTaxesCents/100):'')+'</span><button type="button">Guardar</button>';
+              saveQuote(row.querySelector('button'),o.name,x.totalCents,plan,d,x.source);list.appendChild(row);
+            });
+          }catch(err){list.textContent=err.message;v.disabled=false;}
         };
-        row.appendChild(save);output.appendChild(row);
+        output.appendChild(el);
       });
-    }catch(error){output.textContent=error.message;}finally{button.disabled=false;}
+    }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
   };
 }

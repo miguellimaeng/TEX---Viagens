@@ -95,6 +95,7 @@ function mountFareCalendar(holder,trip,refresh){
     if(!f.outbound.value){note.textContent='Informe a data de ida.';return;}
     if(f.inbound.value&&f.inbound.value<f.outbound.value){note.textContent='A volta deve ser depois da ida.';return;}
     if(!(adults>=1&&adults<=9)){note.textContent='Informe de 1 a 9 viajantes.';return;}
+    trip.plan=Object.assign({},trip.plan||{},{start:f.outbound.value,end:f.inbound.value,people:adults});persist();
     var button=form.querySelector('.btn');button.disabled=true;note.textContent='Consultando o Google Voos…';
     try{
       var headers={'Content-Type':'application/json'};if(typeof accountToken!=='undefined'&&accountToken)headers.Authorization='Bearer '+accountToken;

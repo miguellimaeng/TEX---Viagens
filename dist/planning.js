@@ -53,7 +53,10 @@ function mountPlanning(trip) {
         (q.selected?'Retirar do orçamento':'Usar no orçamento')+'</button>' +
         (url?'<details><summary>Fonte da cotação</summary><p>'+html(new URL(url).hostname)+'</p></details>':'')+'</div></article>';
     }).join('');
-    root.querySelector('#quote-total').textContent='Total escolhido · '+money(quoteTotal(quotes));
+    var chosen=quotes.filter(function(q){return q.selected;}),spent=typeof spentCents==='function'?spentCents(trip)/100:0;
+    root.querySelector('#quote-total').innerHTML='<span>Planejado (cotações escolhidas): <b>'+money(quoteTotal(quotes))+'</b></span>'+
+      (chosen.length?'<small>'+chosen.map(function(q){return html(q.kind)+' '+money(q.cents/100);}).join(' + ')+'</small>':'<small>Escolha uma passagem e uma hospedagem com “Usar no orçamento”.</small>')+
+      '<span>Gasto real registrado: <b>'+money(spent)+'</b></span>'+(trip.goal>0?'<span>Meta: <b>'+money(trip.goal)+'</b> · '+(quoteTotal(quotes)>trip.goal?'planejado acima da meta em '+money(quoteTotal(quotes)-trip.goal):'dentro da meta')+'</span>':'');
   }
   offers.onclick=function(event) {
     var index=event.target.getAttribute('data-choice');

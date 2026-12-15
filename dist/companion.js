@@ -19,7 +19,7 @@ function mountCompanion(trip){
   var langNames=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['pt'],{type:'language'}):null;
   var localLang=cities[trip.city].lang||'pt';
   var codes=Array.from(new Set(translationCodes.concat(localLang||'en'))).filter(Boolean);
-  codes.map(function(code){return [code,langNames?langNames.of(code):code];}).sort(function(a,b){return a[1].localeCompare(b[1]);}).forEach(function(row){
+  codes.map(function(code){return [code,langNames?langNames.of(code):code];}).filter(function(row,i,all){return (row[1]!==row[0]||row[0]===localLang)&&all.findIndex(function(x){return x[1]===row[1];})===i;}).map(function(row){return [row[0],row[1].charAt(0).toUpperCase()+row[1].slice(1)];}).sort(function(a,b){return a[1].localeCompare(b[1]);}).forEach(function(row){
     source.add(new Option(row[1],row[0]));target.add(new Option(row[1],row[0]));
   });
   source.value=localLang||'en';target.value=source.value==='pt'?'en':'pt';

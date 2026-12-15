@@ -84,6 +84,13 @@ const server = http.createServer(async (req, res) => {
         {kind: 'other', airline: 'GOL', from: 'SDU', fromName: 'Santos Dumont', departure: json.start + ' 13:00', to: 'FLN', toName: 'Hercílio Luz', arrival: json.start + ' 16:05', stops: 1, layovers: ['CGH'], minutes: 185, flightNumbers: ['G3 1010', 'G3 1222'], totalCents: 72000 * adults, perPersonCents: 72000, baggage: []}
       ]});
   }
+  if (url.pathname === '/api/hoteis') {
+    const nights = Math.round((Date.parse(json.end) - Date.parse(json.start)) / 86400000), observed = new Date().toISOString();
+    if (json.token) return send(res, 200, {source: 'Google Hotéis', nights, observed, vendors: [{source: 'Booking.com', totalCents: 145000, beforeTaxesCents: 130000}, {source: 'Site oficial', official: true, totalCents: 139000}]});
+    return send(res, 200, {source: 'Google Hotéis', nights, people: json.people, observed, offers: [
+      {name: 'Hotel Exemplo Centro', type: 'Hotel', stars: 4, rating: 4.5, reviews: 1234, totalCents: 150000, beforeTaxesCents: 135000, perNightCents: 50000, token: 'tok1', amenities: ['Wi-Fi', 'Café da manhã']},
+      {name: 'Pousada Exemplo', type: 'Pousada', rating: 4.1, totalCents: 90000, perNightCents: 30000, estimated: true, token: '', amenities: []}]});
+  }
   if (url.pathname.startsWith('/api/')) return send(res, 404, {error: 'Função indisponível no teste local.'});
   const file = path.join(root, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
   try { const data = await readFile(file); res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream'}); res.end(data); }

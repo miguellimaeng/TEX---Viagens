@@ -88,3 +88,5 @@ main{grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);min-height:calc(100
 #panel .sub{font-size:16px;margin:4px 0 14px;color:#5c6763}
 @media(max-width:760px){#sphere{width:min(86vw,44vh);min-width:0}}
 .fare h3{margin:4px 0}.fare-route{margin:4px 0;font-weight:bold}.fare-airports{margin:0 0 8px;color:#5c6763;font-size:14px}.fare strong{font-size:19px}.fare p{margin:6px 0}
+.hotel strong{font-size:19px}.hotel p{margin:5px 0}.vendor{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #e1e6e3;font-size:15px}.vendor-list{margin-top:6px}
+.quote-total{display:grid;gap:4px}.quote-total small{font-weight:normal;color:#5c6763}
