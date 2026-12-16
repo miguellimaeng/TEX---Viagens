@@ -15,5 +15,6 @@ EOF
 fi
 SUPABASE_URL=https://teste.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_teste node migration/build.mjs
 PORT=${PORT:-8790}
-echo "const supabaseConfig={\"url\":\"http://localhost:$PORT\",\"key\":\"sb_publishable_teste\"};" > public/config.js
+LOGIN=${LOGIN:-false}
+echo "const supabaseConfig={\"url\":\"http://localhost:$PORT\",\"key\":\"sb_publishable_teste\",\"loginRequired\":$LOGIN};" > public/config.js
 echo "build de teste em /tmp/tex-build/public"

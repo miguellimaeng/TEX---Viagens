@@ -1,8 +1,8 @@
 'use strict';
 // Conta, tela de login e sincronização automática com o Supabase.
 // Carregado antes de planning.js, world.js e app.js (ver migration/build.mjs).
-// Login temporariamente desligado para testes. Para religar, troque para true.
-var LOGIN_REQUIRED=false;
+// Login: ligado no site oficial (produção) e desligado nas versões de teste, que já são protegidas pela Vercel.
+var LOGIN_REQUIRED=!!(typeof supabaseConfig!=='undefined'&&supabaseConfig.loginRequired);
 var AUTH_KEY='tex.viagens.auth', LEGACY_TRIPS='tex-viagens.v1';
 var accountToken='', accountUser=null, authStore=null, authSession=null;
 var syncTimer=null, syncRunning=false, syncAgain=false, syncState={status:'idle',at:null,error:''};
