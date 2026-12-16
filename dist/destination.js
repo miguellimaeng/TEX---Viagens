@@ -78,9 +78,9 @@ var WIKI_SIGHT=/\b(museu|museo|museum|igreja|iglesia|church|catedral|cathedral|b
 // Passeios famosos num raio de 10 km, pelo Wikidata: só tipos de lugar turísticos, ordenados pelo
 // número de idiomas com artigo (quanto mais, mais conhecido). Em cidades densas a busca por
 // proximidade da Wikipédia só alcança ~1 km; esta consulta cobre a cidade inteira.
-var SIGHT_TYPES=['Q570116','Q33506','Q207694','Q16970','Q2977','Q44539','Q845945','Q5393308','Q160742','Q44613','Q32815','Q34627','Q22698','Q174782','Q4989906','Q12518','Q1440300','Q23413','Q16560','Q839954','Q1107656','Q167346','Q43501','Q2281788','Q24354','Q153562','Q12280','Q57821','Q1081138','Q5003624','Q179700','Q132510','Q40080','Q34038','Q35509','Q15243209','Q697295','Q108325','Q56242215','Q1370598','Q24398318','Q11303','Q17350442','Q3329412','Q1060829','Q2319498','Q1785071','Q811165'];
+var SIGHT_TYPES=['Q570116','Q33506','Q207694','Q16970','Q2977','Q44539','Q845945','Q5393308','Q160742','Q44613','Q32815','Q34627','Q22698','Q174782','Q4989906','Q12518','Q1440300','Q23413','Q16560','Q839954','Q1107656','Q167346','Q43501','Q2281788','Q24354','Q153562','Q12280','Q57821','Q1081138','Q5003624','Q179700','Q132510','Q40080','Q34038','Q35509','Q15243209','Q697295','Q108325','Q56242215','Q1370598','Q24398318','Q17350442','Q3329412','Q1060829','Q2319498','Q1785071','Q811165'];
 async function wikidataSights(lat,lon,langs){
-  var labelLangs=['pt'].concat(langs.filter(function(l){return l!=='pt';})).join(',');
+  var labelLangs=['pt','en'].concat(langs.filter(function(l){return l!=='pt'&&l!=='en';})).join(',');
   var q='SELECT ?item ?label ?desc ?coord ?links ?pt ?en ?img WHERE { SERVICE wikibase:around { ?item wdt:P625 ?coord . bd:serviceParam wikibase:center "Point('+Number(lon)+' '+Number(lat)+')"^^geo:wktLiteral . bd:serviceParam wikibase:radius "10" . } '+
     '?item wdt:P31 ?t . VALUES ?t { '+SIGHT_TYPES.map(function(x){return 'wd:'+x;}).join(' ')+' } ?item wikibase:sitelinks ?links . FILTER(?links >= 8) '+
     'OPTIONAL { ?pt schema:about ?item ; schema:isPartOf <https://pt.wikipedia.org/> } OPTIONAL { ?en schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?item wdt:P18 ?img } '+
