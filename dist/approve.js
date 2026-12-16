@@ -18,12 +18,45 @@ function placeBox(trip){
   var p=worldPlaces.get(trip.city),c=p?[p[3],p[4]]:(routePlaces[trip.city]||[])[0];
   return c?[c[1]-0.35,c[0]+0.3,c[1]+0.35,c[0]-0.3]:null; // oeste, norte, leste, sul
 }
-async function geocodeStop(trip,name){
+function placeCenter(trip){var b=placeBox(trip);return b?[(b[1]+b[3])/2,(b[0]+b[2])/2]:null;}
+function nearTrip(trip,list){
+  var c=placeCenter(trip);
+  return list.filter(function(x){return Number.isFinite(x.point[0])&&Number.isFinite(x.point[1])&&(!c||distanceKm(c[0],c[1],x.point[0],x.point[1])<=40);});
+}
+async function geoNominatim(trip,name){
   var box=placeBox(trip),u=new URL('https://nominatim.openstreetmap.org/search');
   u.searchParams.set('q',name);u.searchParams.set('format','jsonv2');u.searchParams.set('limit','4');u.searchParams.set('accept-language','pt-BR');
   if(box){u.searchParams.set('viewbox',box.join(','));u.searchParams.set('bounded','1');}
   var r=await fetch(u.href,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('geocode');
-  return (await r.json()).map(function(x){return {name:x.display_name,point:[Number(x.lat),Number(x.lon)]};}).filter(function(x){return Number.isFinite(x.point[0])&&Number.isFinite(x.point[1]);});
+  return (await r.json()).map(function(x){return {name:x.display_name,point:[Number(x.lat),Number(x.lon)],source:'OpenStreetMap'};});
+}
+async function geoPhoton(trip,name){
+  var box=placeBox(trip),u=new URL('https://photon.komoot.io/api/');
+  u.searchParams.set('q',name);u.searchParams.set('limit','4');
+  if(box)u.searchParams.set('bbox',[box[0],box[3],box[2],box[1]].join(','));
+  var r=await fetch(u.href);if(!r.ok)throw Error('photon');
+  return ((await r.json()).features||[]).map(function(f){var p=f.properties||{},c=(f.geometry||{}).coordinates||[];
+    return {name:[p.name,p.street,p.city,p.country].filter(Boolean).join(', '),point:[Number(c[1]),Number(c[0])],source:'OpenStreetMap'};});
+}
+async function geoWikipedia(trip,name){
+  var city=cities[trip.city]||{},langs=typeof wikiLanguages==='function'?wikiLanguages(city):['pt','en'],out=[];
+  for(var i=0;i<langs.length&&out.length<4;i++){
+    var u=new URL('https://'+langs[i]+'.wikipedia.org/w/api.php');
+    [['action','query'],['format','json'],['origin','*'],['generator','search'],['gsrsearch',name+' '+(city.city||'')],['gsrlimit','6'],['prop','coordinates'],['colimit','max']].forEach(function(q){u.searchParams.set(q[0],q[1]);});
+    try{var r=await fetch(u.href);if(!r.ok)continue;var pages=((await r.json()).query||{}).pages||{};}catch(e){continue;}
+    Object.keys(pages).map(function(k){return pages[k];}).sort(function(a,b){return (a.index||0)-(b.index||0);}).forEach(function(pg){
+      var c=(pg.coordinates||[])[0];if(c)out.push({name:pg.title+' · Wikipédia',point:[Number(c.lat),Number(c.lon)],source:'Wikipédia'});
+    });
+    out=nearTrip(trip,out);
+  }
+  return out;
+}
+async function geocodeStop(trip,name){
+  var tries=[geoNominatim,geoPhoton,geoWikipedia];
+  for(var i=0;i<tries.length;i++){
+    try{var hits=nearTrip(trip,await tries[i](trip,name));if(hits.length)return hits;}catch(e){}
+  }
+  return [];
 }
 async function routeLeg(trip,i){
   var mode=savedMode(trip,i),a=stopPoint(trip,trip.stops[i]),b=stopPoint(trip,trip.stops[i+1]);
