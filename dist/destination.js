@@ -69,26 +69,28 @@ function mountDayPlan(trip){
 var WIKI_NAMES={pt:'em português',en:'em inglês',es:'em espanhol',fr:'em francês',it:'em italiano',de:'em alemão',ja:'em japonês',zh:'em chinês',ko:'em coreano',ru:'em russo',ar:'em árabe',nl:'em holandês',el:'em grego',tr:'em turco',th:'em tailandês',he:'em hebraico',pl:'em polonês',cs:'em tcheco',sv:'em sueco'};
 function wikiLanguages(city){var local=String(city.lang||'').toLowerCase().split(/[-_,]/)[0];return ['pt',local,'en'].filter(function(l,i,a){return /^[a-z]{2,3}$/.test(l)&&a.indexOf(l)===i;});}
 var WIKI_SKIP=/^(lista|rua|avenida|travessa|estrada|rodovia|calle|carrera|avenue|street|road|estação|estacion|estación|station|paróquia|parroquia|bairro|barrio|comuna|localidad|distrito|freguesia|escola|colegio|universidad|universidade|hospital|clínica|aeroporto|aeropuerto|airport)\b/i;
-var WIKI_SKIP_DESC=/\b(bairro|barrio|neighbou?rhood|district|distrito|localidade|estação|estación|station|rua|calle|street|avenida|escola|colegio|school|universi|hospital|empresa|company|clube de futebol|football club|político|politician|futebolista|footballer|edifício residencial)\b/i;
-var WIKI_SIGHT=/\b(museu|museo|museum|igreja|iglesia|church|catedral|cathedral|basílica|basilica|capela|capilla|templo|temple|santuário|santuario|shrine|praça|plaza|square|parque|park|jardim|jard[ií]n|garden|mirante|mirador|viewpoint|teatro|theat|castelo|castillo|castle|palácio|palacio|palace|mercado|market|monumento|monument|torre|tower|ponte|puente|bridge|praia|playa|beach|forte|fuerte|fort|centro histórico|old town|zool|aquário|acuario|aquarium|galeria|galería|gallery)\b/i;
+var WIKI_SKIP_DESC=/\b(bairro|barrio|neighbou?rhood|district|distrito|localidade|localidad|estação|estación|station|rua|calle|street|avenida|escola|colegio|school|universi|hospital|empresa|company|clube|club|político|politician|futebolista|footballer|edifício residencial|agency|agência|agencia|entidade|entity|government|governo|gobierno|congress|congresso|chamber|câmara|cámara|department|departamento administrativo|riots?|revolta|revuelta|protest|tournament|torneio|torneo|país extinto|former country|battle|batalha|batalla|bank|banco|newspaper|jornal|periódico|band|banda|team|equipe|equipo|airline|companhia aérea|rede de|chain|tv channel|canal de televisão|radio station|emissora)\b/i;
+var WIKI_SKIP_PAREN=/\((estación|estação|station|metro|metrô|transmilenio|bairro|barrio|localidad|neighbou?rhood|distrito|district|comuna|parroquia|freguesia)\)/i;
+var WIKI_SKIP_KIND=/^(city|adm1st|adm2nd|adm3rd|country|event|railwaystation|airport|edu)/;
+var WIKI_SIGHT=/\b(museu|museo|museum|igreja|iglesia|church|catedral|cathedral|basílica|basilica|capela|capilla|templo|temple|santuário|santuario|shrine|praça|plaza|square|parque|park|jardim|jard[ií]n|garden|mirante|mirador|viewpoint|teatro|theat|castelo|castillo|castle|palácio|palacio|palace|mercado|market|monumento|monument|torre|tower|ponte|puente|bridge|praia|playa|beach|forte|fuerte|fort|centro histórico|old town|zool|aquário|acuario|aquarium|galeria|galería|gallery|biblioteca|library|capitólio|capitolio|capitol|estádio|estadio|stadium|convento|monastery|mosteiro|monasterio|ruínas|ruinas|ruins|cerro|morro|hill|lago|lake|cachoeira|cascada|waterfall|landmark)\b/i;
 async function wikiNearby(lat,lon,langs){
   var results=await Promise.all(langs.map(async function(lang){
     var u=new URL('https://'+lang+'.wikipedia.org/w/api.php');
-    [['action','query'],['generator','geosearch'],['ggscoord',lat+'|'+lon],['ggsradius','10000'],['ggslimit','60'],['prop','coordinates|description|pageimages|langlinks'],['codistancefrompoint',lat+'|'+lon],['piprop','thumbnail'],['pithumbsize','160'],['lllang','pt'],['lllimit','1'],['format','json'],['origin','*']].forEach(function(p){u.searchParams.set(p[0],p[1]);});
+    [['action','query'],['generator','geosearch'],['ggscoord',lat+'|'+lon],['ggsradius','10000'],['ggslimit','60'],['prop','coordinates|description|pageimages|langlinks'],['codistancefrompoint',lat+'|'+lon],['coprop','type'],['piprop','thumbnail'],['pithumbsize','160'],['lllang','pt'],['lllimit','1'],['format','json'],['origin','*']].forEach(function(p){u.searchParams.set(p[0],p[1]);});
     try{var r=await fetch(u.href);if(!r.ok)return [];var d=await r.json();}catch(e){return [];}
     return Object.values((d.query||{}).pages||{}).filter(function(p){return p.coordinates&&p.coordinates[0];}).map(function(p){
       var pt=lang!=='pt'&&p.langlinks&&p.langlinks[0]&&p.langlinks[0]['*'],c=p.coordinates[0];
       var title=pt||p.title,useLang=pt?'pt':lang;
       return {title:title,original:p.title,lang:useLang,langName:WIKI_NAMES[useLang]||('('+useLang+')'),description:useLang===lang?(p.description||''):'',
-        url:'https://'+useLang+'.wikipedia.org/wiki/'+encodeURIComponent(title.replace(/ /g,'_')),lat:c.lat,lon:c.lon,km:(c.dist||0)/1000,thumb:p.thumbnail&&p.thumbnail.source};
+        url:'https://'+useLang+'.wikipedia.org/wiki/'+encodeURIComponent(title.replace(/ /g,'_')),lat:c.lat,lon:c.lon,km:(c.dist||0)/1000,kind:String(c.type||'').toLowerCase(),thumb:p.thumbnail&&p.thumbnail.source};
     });
   }));
   var all=[],seen={};
   results.forEach(function(list){list.forEach(function(p){
     var key=p.title.toLowerCase();
     if(seen[key]||all.some(function(q){return Math.abs(q.lat-p.lat)<0.0008&&Math.abs(q.lon-p.lon)<0.0008;}))return;
-    if(WIKI_SKIP.test(p.title)||WIKI_SKIP.test(p.original)||WIKI_SKIP_DESC.test(p.description)||p.km<0.05&&!WIKI_SIGHT.test(p.title))return;
-    seen[key]=true;p.sight=WIKI_SIGHT.test(p.title+' '+p.original+' '+p.description);all.push(p);
+    if(WIKI_SKIP.test(p.title)||WIKI_SKIP.test(p.original)||WIKI_SKIP_PAREN.test(p.title)||WIKI_SKIP_PAREN.test(p.original)||WIKI_SKIP_DESC.test(p.description)||WIKI_SKIP_KIND.test(p.kind)||p.km<0.05&&!WIKI_SIGHT.test(p.title))return;
+    seen[key]=true;p.sight=WIKI_SIGHT.test(p.title+' '+p.original+' '+p.description)||p.kind==='landmark';all.push(p);
   });});
   return all.sort(function(a,b){return (b.sight-a.sight)||(a.km-b.km);});
 }

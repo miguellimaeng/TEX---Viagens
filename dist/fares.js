@@ -19,10 +19,10 @@ function airportMatches(choice,code){return choice===code||choice===originGroup(
 function dateLabel(date){return date.split('-').reverse().join('/');}
 var cityAirports={RIO:['GIG','SDU'],SAO:['GRU','CGH','VCP']};
 function distanceKm(lat1,lon1,lat2,lon2){var r=Math.PI/180,dl=(lat2-lat1)*r,dn=(lon2-lon1)*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dn/2)*Math.sin(dn/2);return 12742*Math.asin(Math.sqrt(x));}
-// Aeroportos comerciais a até 80 km do centro da cidade, do mais próximo ao mais distante.
+// Aeroportos comerciais a até 65 km do centro da cidade, do mais próximo ao mais distante.
 function nearbyAirportCodes(p,km){
   var out=[];
-  worldData.airports.forEach(function(a){if(!a[6]||/heli|seaplane|station|air base|base a[eé]rea/i.test(a[2]||''))return;var d=distanceKm(p[3],p[4],a[4],a[5]);if(d<=(km||80))out.push([d,a[0]]);});
+  worldData.airports.forEach(function(a){if(!a[6]||/heli|seaplane|station|air base|base a[eé]rea/i.test(a[2]||''))return;var d=distanceKm(p[3],p[4],a[4],a[5]);if(d<=(km||65))out.push([d,a[0]]);});
   return out.sort(function(x,y){return x[0]-y[0];}).slice(0,4).map(function(x){return x[1];});
 }
 function cityGroupLabel(name,codes){return codes.join(',')+' · '+name+' · Todos os aeroportos';}
