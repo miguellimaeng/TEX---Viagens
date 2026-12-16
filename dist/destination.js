@@ -10,7 +10,7 @@ function mountDestinationTools(trip){
   var abroad=city.country!=='Brasil',places=destinationIdeas[trip.city]||[];
   area.innerHTML='<details class="quote-form"><summary>Datas, viajantes e origem</summary><form class="trip-settings"><label>Origem<input name="origin" maxlength="120"></label><div class="finance"><label>Ida<input type="date" name="start"></label><label>Volta<input type="date" name="end"></label></div><label>Viajantes<input type="number" min="1" max="99" name="people" required></label><button>Salvar planejamento</button></form></details>'+
   (places.length?'<details class="quote-form"><summary>Passeios e gastronomia</summary><p>Especialidade local: '+html(places[3])+'.</p>'+places.slice(0,3).map(function(p,i){return '<button type="button" class="add-place" value="'+i+'">Incluir '+html(p)+'</button>';}) .join(' ')+'</details>':'')+
-  '<details class="quote-form wiki-ideas"><summary>Lugares para visitar perto do centro</summary><p class="note">Lugares com artigo na Wikipédia a até 10 km do centro, em português, no idioma do país e em inglês. Ao incluir, a parada já entra com a localização no mapa.</p><button type="button" class="btn find-wiki">Buscar sugestões</button><div class="wiki-results" role="status"></div></details>'+
+  '<details class="quote-form wiki-ideas"><summary>Lugares para visitar perto do centro</summary><p class="note">Passeios conhecidos e lugares com artigo na Wikipédia a até 10 km do centro, em português, no idioma do país e em inglês. Ao incluir, a parada já entra com a localização no mapa.</p><button type="button" class="btn find-wiki">Buscar sugestões</button><div class="wiki-results" role="status"></div></details>'+
   '<details class="quote-form"><summary>Documentos e embarque</summary><p>'+ (abroad?'Confira os requisitos conforme seu passaporte, permanência e eventuais conexões.':'Consulte as orientações de embarque doméstico para os viajantes do projeto.')+'</p><p>'+ (abroad?'Prepare sua lista com nacionalidade, validade do passaporte, duração e motivo da viagem. Requisitos individuais ainda aguardam verificação.':'Para adultos brasileiros em voos domésticos, a ANAC orienta apresentar documento oficial de identificação com foto. Menores e estrangeiros têm condições específicas.')+'</p><label>Minha lista de documentos<textarea maxlength="1800" rows="3"></textarea></label><button class="save-doc">Salvar lista</button></details>'+
   '<button type="button" class="go-fares">Ver cotações no app</button>';
   area.querySelector('.go-fares').onclick=function(){document.getElementById('passagens').scrollIntoView({block:'start'});};
@@ -34,7 +34,7 @@ function mountDestinationTools(trip){
         add.onclick=function(){trip.stops.push(p.title);trip.stopLocations=trip.stopLocations||{};trip.stopLocations['place:'+p.title]=[p.lat,p.lon];persist();editor(trip.id);notify('Parada adicionada: '+p.title);};
         wikiOut.appendChild(row);
       });
-      if(found.length){var src=document.createElement('p');src.className='note';src.textContent='Fonte: Wikipédia, conteúdo livre. Primeiro os passeios (museus, igrejas, praças, parques, mirantes…), depois os demais, do mais próximo ao mais distante. Confira horários e ingressos no site de cada lugar.';wikiOut.appendChild(src);}
+      if(found.length){var src=document.createElement('p');src.className='note';src.textContent='Fonte: Wikipédia e Wikidata, conteúdo livre. Primeiro os passeios mais conhecidos da cidade (pelo número de idiomas com artigo), depois os demais lugares perto do centro. Confira horários e ingressos no site de cada lugar.';wikiOut.appendChild(src);}
     }catch(e){wikiOut.textContent='Não foi possível consultar a Wikipédia agora.';}
     finally{wiki.disabled=false;}
   };
@@ -75,7 +75,34 @@ var WIKI_SKIP_CJK=/(会社|銀行|ホテル|百貨店|鉄道|組合|企業|団�
 var WIKI_SIGHT_CJK=/(寺|神社|神宮|公園|博物館|美術館|城|庭園|塔|タワー|宮|橋|市場|動物園|水族館|劇場|寺院|广场|故宫|博物馆|公园|궁|사찰|공원|박물관|미술관)/;
 var WIKI_SKIP_KIND=/^(city|adm1st|adm2nd|adm3rd|country|event|railwaystation|airport|edu)/;
 var WIKI_SIGHT=/\b(museu|museo|museum|igreja|iglesia|church|catedral|cathedral|basílica|basilica|capela|capilla|templo|temple|santuário|santuario|shrine|praça|plaza|square|parque|park|jardim|jard[ií]n|garden|mirante|mirador|viewpoint|teatro|theat|castelo|castillo|castle|palácio|palacio|palace|mercado|market|monumento|monument|torre|tower|ponte|puente|bridge|praia|playa|beach|forte|fuerte|fort|centro histórico|old town|zool|aquário|acuario|aquarium|galeria|galería|gallery|biblioteca|library|capitólio|capitolio|capitol|estádio|estadio|stadium|convento|monastery|mosteiro|monasterio|ruínas|ruinas|ruins|cerro|morro|hill|lago|lake|cachoeira|cascada|waterfall|landmark)\b/i;
+// Passeios famosos num raio de 10 km, pelo Wikidata: só tipos de lugar turísticos, ordenados pelo
+// número de idiomas com artigo (quanto mais, mais conhecido). Em cidades densas a busca por
+// proximidade da Wikipédia só alcança ~1 km; esta consulta cobre a cidade inteira.
+var SIGHT_TYPES=['Q570116','Q33506','Q207694','Q16970','Q2977','Q44539','Q845945','Q5393308','Q160742','Q44613','Q32815','Q34627','Q22698','Q174782','Q4989906','Q12518','Q1440300','Q23413','Q16560','Q839954','Q1107656','Q167346','Q43501','Q2281788','Q24354','Q153562','Q12280','Q57821','Q1081138','Q5003624','Q179700','Q132510','Q40080','Q34038','Q35509','Q15243209','Q697295','Q108325','Q56242215','Q1370598','Q24398318','Q11303','Q17350442','Q3329412','Q1060829','Q2319498','Q1785071','Q811165'];
+async function wikidataSights(lat,lon,langs){
+  var labelLangs=['pt'].concat(langs.filter(function(l){return l!=='pt';})).join(',');
+  var q='SELECT ?item ?label ?desc ?coord ?links ?pt ?en ?img WHERE { SERVICE wikibase:around { ?item wdt:P625 ?coord . bd:serviceParam wikibase:center "Point('+Number(lon)+' '+Number(lat)+')"^^geo:wktLiteral . bd:serviceParam wikibase:radius "10" . } '+
+    '?item wdt:P31 ?t . VALUES ?t { '+SIGHT_TYPES.map(function(x){return 'wd:'+x;}).join(' ')+' } ?item wikibase:sitelinks ?links . FILTER(?links >= 8) '+
+    'OPTIONAL { ?pt schema:about ?item ; schema:isPartOf <https://pt.wikipedia.org/> } OPTIONAL { ?en schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> } OPTIONAL { ?item wdt:P18 ?img } '+
+    'SERVICE wikibase:label { bd:serviceParam wikibase:language "'+labelLangs+'". ?item rdfs:label ?label . ?item schema:description ?desc } } ORDER BY DESC(?links) LIMIT 40';
+  var ctl=typeof AbortController==='function'?new AbortController():null,timer=setTimeout(function(){if(ctl)ctl.abort();},9000);
+  try{
+    var r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'},signal:ctl?ctl.signal:undefined});
+    if(!r.ok)return [];var rows=((await r.json()).results||{}).bindings||[];
+  }catch(e){return [];}finally{clearTimeout(timer);}
+  var seen={};
+  return rows.map(function(b){
+    var m=/Point\(([-\d.]+) ([-\d.]+)\)/.exec((b.coord||{}).value||'');if(!m)return null;
+    var id=(b.item||{}).value;if(seen[id])return null;seen[id]=true;
+    var plat=Number(m[2]),plon=Number(m[1]),url=(b.pt||b.en||{}).value||id,useLang=b.pt?'pt':(b.en?'en':'');
+    var label=(b.label||{}).value||'';if(!label||/^Q\d+$/.test(label))return null;
+    return {title:label,original:label,lang:useLang||'pt',langName:useLang?WIKI_NAMES[useLang]:'no Wikidata',description:(b.desc||{}).value||'',rawDesc:(b.desc||{}).value||'',
+      url:url,lat:plat,lon:plon,km:distanceKm(lat,lon,plat,plon),kind:'landmark',sight:true,famous:Number((b.links||{}).value)||0,
+      thumb:b.img&&b.img.value?b.img.value.replace(/^http:/,'https:')+'?width=120':''};
+  }).filter(Boolean);
+}
 async function wikiNearby(lat,lon,langs){
+  var famousPromise=wikidataSights(lat,lon,langs);
   var results=await Promise.all(langs.map(async function(lang){
     var u=new URL('https://'+lang+'.wikipedia.org/w/api.php');
     [['action','query'],['generator','geosearch'],['ggscoord',lat+'|'+lon],['ggsradius','10000'],['ggslimit','150'],['prop','coordinates|description|pageimages|langlinks'],['codistancefrompoint',lat+'|'+lon],['coprop','type'],['piprop','thumbnail'],['pithumbsize','160'],['lllang','pt'],['lllimit','1'],['format','json'],['origin','*']].forEach(function(p){u.searchParams.set(p[0],p[1]);});
@@ -87,15 +114,17 @@ async function wikiNearby(lat,lon,langs){
         url:'https://'+useLang+'.wikipedia.org/wiki/'+encodeURIComponent(title.replace(/ /g,'_')),lat:c.lat,lon:c.lon,km:(c.dist||0)/1000,kind:String(c.type||'').toLowerCase(),thumb:p.thumbnail&&p.thumbnail.source};
     });
   }));
+  var famous=await famousPromise;
   var all=[],seen={};
+  famous.forEach(function(p){if(WIKI_SKIP_DESC.test(p.description)||WIKI_SKIP.test(p.title))return;var key=p.title.toLowerCase();if(seen[key])return;seen[key]=true;all.push(p);});
   results.forEach(function(list){list.forEach(function(p){
     var key=p.title.toLowerCase();
-    if(seen[key]||all.some(function(q){return Math.abs(q.lat-p.lat)<0.0003&&Math.abs(q.lon-p.lon)<0.0003;}))return;
+    if(seen[key]||all.some(function(q){var d=q.famous?0.0015:0.0003;return Math.abs(q.lat-p.lat)<d&&Math.abs(q.lon-p.lon)<d;}))return;
     if(WIKI_SKIP_CJK.test(p.original)||WIKI_SKIP_CJK.test(p.rawDesc)||WIKI_SKIP.test(p.title)||WIKI_SKIP.test(p.original)||WIKI_SKIP_PAREN.test(p.title)||WIKI_SKIP_PAREN.test(p.original)||WIKI_SKIP_DESC.test(p.description)||WIKI_SKIP_DESC.test(p.rawDesc)||WIKI_SKIP_KIND.test(p.kind)||p.km<0.05&&!WIKI_SIGHT.test(p.title))return;
     var sightText=p.title+' '+p.original+' '+p.rawDesc;p.sight=WIKI_SIGHT.test(sightText)||WIKI_SIGHT_CJK.test(sightText);
     // Artigo só no idioma local (sem versão em português ou inglês): entra apenas se for passeio.
     if(p.lang!=='pt'&&p.lang!=='en'&&!p.sight)return;
     seen[key]=true;all.push(p);
   });});
-  return all.sort(function(a,b){return (b.sight-a.sight)||(a.km-b.km);});
+  return all.sort(function(a,b){return ((b.famous||0)>0)-((a.famous||0)>0)||(b.famous||0)-(a.famous||0)||(b.sight-a.sight)||(a.km-b.km);});
 }
