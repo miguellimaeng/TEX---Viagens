@@ -64,7 +64,11 @@ async function mountRemoteAssistant(area,trip,context){
 }
 
 var amenityPt={'Free Wi-Fi':'Wi-Fi grátis','Wi-Fi':'Wi-Fi','Free breakfast':'Café da manhã grátis','Breakfast':'Café da manhã','Free parking':'Estacionamento grátis','Parking':'Estacionamento','Paid parking':'Estacionamento pago','Outdoor pool':'Piscina externa','Indoor pool':'Piscina coberta','Pool':'Piscina','Air conditioning':'Ar-condicionado','Beach access':'Acesso à praia','Bar':'Bar','Restaurant':'Restaurante','Pet-friendly':'Aceita animais','Kitchen in some rooms':'Cozinha em alguns quartos','Kitchen':'Cozinha','Fitness centre':'Academia','Fitness center':'Academia','Spa':'Spa','Airport shuttle':'Traslado do aeroporto','Room service':'Serviço de quarto','Laundry service':'Lavanderia','Accessible':'Acessível','Hot tub':'Banheira de hidromassagem','Business centre':'Centro de negócios','Kid-friendly':'Bom para crianças','Smoke-free property':'Proibido fumar'};
-function ptAmenity(a){return amenityPt[a]||a;}
+var amenityExtra={'Private bath':'Banheiro privativo','Parking ($)':'Estacionamento pago','Free parking':'Estacionamento grátis','Pet-friendly':'Aceita animais','Kitchen':'Cozinha','Kitchen in some rooms':'Cozinha em alguns quartos','Smoke-free property':'Proibido fumar','Room service':'Serviço de quarto','Accessible':'Acessível','Airport shuttle':'Transfer do aeroporto','Full-service laundry':'Lavanderia','Laundry':'Lavanderia','Fitness centre':'Academia','Fitness center':'Academia','Spa':'Spa','Hot tub':'Banheira de hidromassagem','Beach access':'Acesso à praia','Child-friendly':'Bom para crianças','Business centre':'Centro de negócios','Business center':'Centro de negócios','Wheelchair accessible':'Acessível para cadeira de rodas'};
+var hotelTypePt={'hotel':'Hotel','vacation rental':'Casa de temporada','hostel':'Albergue','apartment':'Apartamento','guest house':'Pousada','bed and breakfast':'Pousada com café','resort':'Resort','motel':'Motel','inn':'Pousada'};
+function ptAmenity(a){return amenityPt[a]||amenityExtra[a]||a;}
+function ptHotelType(t){var k=String(t||'').toLowerCase();return hotelTypePt[k]||(k?k.charAt(0).toUpperCase()+k.slice(1):'');}
+function ptRating(r){var n=Number(r);return Number.isFinite(n)?n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}):String(r);}
 function mountHotels(holder,trip,refresh){
   var section=document.createElement('section');
   section.className='quote-form hotel-search';
@@ -94,7 +98,7 @@ function mountHotels(holder,trip,refresh){
       status.textContent=data.offers.length?data.offers.length+' hospedagens · '+data.nights+(data.nights>1?' noites':' noite')+' · '+data.people+(data.people>1?' adultos':' adulto')+' · Google Hotéis · consulta em '+stamp(data.observed):'Nenhuma hospedagem retornada para estas datas.';
       data.offers.forEach(function(o){
         var el=document.createElement('article');el.className='offer hotel';
-        var meta=[o.type?o.type.charAt(0).toUpperCase()+o.type.slice(1):'',o.stars?o.stars+(o.stars>1?' estrelas':' estrela'):'',o.rating?'nota '+String(o.rating).replace('.',',')+(o.reviews?' ('+o.reviews.toLocaleString('pt-BR')+' avaliações)':''):''].filter(Boolean).join(' · ');
+        var meta=[ptHotelType(o.type),o.stars?o.stars+(o.stars>1?' estrelas':' estrela'):'',o.rating?'nota '+ptRating(o.rating)+(o.reviews?' ('+o.reviews.toLocaleString('pt-BR')+' avaliações)':''):''].filter(Boolean).join(' · ');
         el.innerHTML='<small>'+html(meta||'Hospedagem')+'</small><h3>'+html(o.name)+'</h3>'+
           '<strong>'+money(o.totalCents/100)+' pela estadia</strong>'+
           '<p>'+money(o.perNightCents/100)+' por noite · '+data.nights+(data.nights>1?' noites':' noite')+'</p>'+

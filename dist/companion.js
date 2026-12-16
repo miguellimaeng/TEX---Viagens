@@ -61,9 +61,10 @@ function mountCompanion(trip){
       var url=new URL('https://api.mymemory.translated.net/get');url.searchParams.set('q',txt);url.searchParams.set('langpair',from+'|'+to);
       var response=await fetch(url.href,{credentials:'omit',referrerPolicy:'no-referrer'});var data=await response.json();
       if(seq!==rev)return;
+      if(Number(data.responseStatus)===429||/YOU USED ALL AVAILABLE FREE TRANSLATIONS/i.test(String((data.responseData||{}).translatedText||''))){var q=Error('quota');q.quota=true;throw q;}
       if(!response.ok||Number(data.responseStatus)!==200||!data.responseData||!data.responseData.translatedText)throw Error();
       output.textContent=data.responseData.translatedText;save.hidden=source.value!=='pt'&&target.value!=='pt';
-    }catch(e){if(seq===rev)output.textContent='Tradução online indisponível para este par agora. Tente a tradução no aparelho.';}
+    }catch(e){if(seq===rev)output.textContent=e&&e.quota?'O serviço gratuito de tradução atingiu o limite de hoje nesta rede. Use “Traduzir no aparelho”, as frases prontas abaixo ou tente de novo amanhã (ou em outra rede, como os dados do celular).':'Tradução online indisponível para este par agora. Tente a tradução no aparelho.';}
   };
   save.onclick=function(){
     var entry={lang:source.value==='pt'?target.value:source.value,pt:source.value==='pt'?original.value:output.textContent,text:source.value==='pt'?output.textContent:original.value,from:source.value,to:target.value};
