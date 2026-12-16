@@ -25,7 +25,10 @@ async function signedIn(req) {
 }
 export default async function hotels(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') return res.status(405).end();
+  // No link de teste (protegido pela Vercel) também aceita GET, para conferência automática.
+  const testGet = req.method === 'GET' && process.env.VERCEL_ENV === 'preview';
+  if (req.method !== 'POST' && !testGet) return res.status(405).end();
+  if (testGet) req.body = {...req.query, people: Number(req.query.people || 1)};
   const {city, start, end, people, token} = req.body || {};
   const place = Object.hasOwn(destinations, city) ? destinations[city] : (/^g[0-9]+$/.test(city) && typeof req.body.place === 'string' && req.body.place.length <= 180 && req.body.place.trim());
   if (!place || !validDate(start) || !validDate(end) || end <= start || !Number.isInteger(people) || people < 1 || people > 9)
