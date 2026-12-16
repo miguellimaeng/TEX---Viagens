@@ -21,7 +21,7 @@ with sync_playwright() as p:
     assert sent['from']=='GIG,SDU' and sent['adults']==2 and sent['end']=='2027-01-23'
     first=form.locator('.fare').first
     expect(first).to_contain_text('R$ 612,34 por pessoa'); expect(first).to_contain_text('Total para 2 pessoas: R$ 1.224,68')
-    expect(first).to_contain_text('Bagagem: 1 bagagem de mão'); expect(form.locator('.fare').nth(1)).to_contain_text('Bagagem não informada')
+    expect(first).to_contain_text('Bagagem: 1 bagagem de mão'); expect(form.locator('.fare').nth(1)).to_contain_text('Bagagem não incluída')
     expect(first).to_contain_text('Fonte: Google Voos')
     first.locator('button').click(); expect(first.locator('button')).to_have_text('Cotação guardada')
     expect(pg.locator('#offers .offer')).to_have_count(1); expect(pg.locator('#offers')).to_contain_text('R$ 1.224,68')

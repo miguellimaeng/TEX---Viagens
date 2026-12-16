@@ -6,7 +6,7 @@ var focusCountry,focusIso;
  // Países com bandeira no globo (centro aproximado). Os rótulos aparecem no país escolhido e nos países com viagens.
  var places=[['BR',-10,-52],['PT',39.6,-8],['US',39,-98],['FR',46.6,2.4],['ES',40.3,-3.7],['IT',42.8,12.5],['GB',54,-2],['DE',51,10],['NL',52.1,5.3],['CH',46.8,8.2],['GR',39,22],['TR',39,35],['MA',31.8,-7.1],['EG',26.8,30.8],['ZA',-30.6,22.9],['AE',24,54],['IN',21,78],['TH',15.9,100.9],['CN',35.9,104.2],['JP',36.2,138.3],['AU',-25.3,133.8],['CA',56,-106],['MX',23.6,-102.5],['CO',4.6,-74],['PE',-9.2,-75],['CL',-33.5,-70.6],['AR',-34,-64],['UY',-32.8,-56]].map(function(r){return {iso:r[0],lat:r[1],lng:r[2]};});
  places.forEach(function(p){var name=regionNames[p.iso]||p.iso,b=document.createElement('button');b.className='pin';b.innerHTML='<span class="flag">'+flagImg(p.iso)+'</span><span class="pinname">'+html(name)+'</span>';b.setAttribute('aria-label','Explorar '+name);b.onclick=function(){chooseIso(p.iso);if(window.innerWidth<761)panel.scrollIntoView()};layer.appendChild(b);p.button=b});
- function labeled(iso){return iso===selectedIso||trips.some(function(t){return isoOf(cities[t.city])===iso;})||(!trips.length&&(iso==='US'||iso==='FR'||iso==='JP'));}
+ function labeled(iso){return iso===selectedIso||trips.some(function(t){return !t.deleted&&isoOf(cities[t.city])===iso;})||(!trips.some(function(t){return !t.deleted;})&&(iso==='US'||iso==='FR'||iso==='JP'));}
  function refresh(){if(!frame)frame=requestAnimationFrame(draw)}
  function draw(){frame=0;if(!texture)return;
  n=Math.max(230,Math.min(680,Math.round(wrap.clientWidth*(window.devicePixelRatio||1))));if(canvas.width!==n||canvas.height!==n){canvas.width=n;canvas.height=n}

@@ -73,7 +73,7 @@ function mountFareCalendar(holder,trip,refresh){
       '<h3>'+html(o.airline||'Companhia não informada')+'</h3><p class="fare-route">'+html(route)+' · '+html(stops)+(o.minutes?' · '+html(duration(o.minutes)):'')+'</p>'+
       '<p class="fare-airports">'+html((o.fromName||o.from)+' → '+(o.toName||o.to))+'</p>'+
       '<strong>'+money(o.perPersonCents/100)+' por pessoa</strong>'+(people>1?'<p>Total para '+people+' pessoas: <b>'+money(o.totalCents/100)+'</b> (valor do grupo informado pelo Google Voos)</p>':'')+
-      '<p class="note">'+(o.baggage.length?'Bagagem: '+html(o.baggage.join(' · ')):'Bagagem não informada pela fonte. Confira na companhia.')+'</p>'+
+      (o.baggage.length?'<p class="note">Bagagem: '+html(o.baggage.join(' · '))+'</p>':'<p class="bag-warn"><b>Bagagem não incluída na informação.</b> O preço pode valer só para bagagem de mão. '+(o.airline?'<a href="https://www.google.com/search?q='+encodeURIComponent('franquia de bagagem '+o.airline.split(' + ')[0]+' '+o.from+' '+o.to)+'" target="_blank" rel="noopener">Ver regras de bagagem da '+html(o.airline.split(' + ')[0])+'</a>':'Confira na companhia antes de comprar.')+'</p>')+
       '<p class="note">Fonte: '+html(data.source)+' · consulta em '+html(new Date(data.observed).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+(o.flightNumbers.length?' · voo '+html(o.flightNumbers.join(', ')):'')+'</p>';
     var save=document.createElement('button');save.type='button';save.textContent='Guardar no orçamento';
     var already=(trip.quotes||[]).some(function(q){return q.fareKey===data.key+o.flightNumbers.join()+o.totalCents;});
