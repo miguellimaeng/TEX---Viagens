@@ -57,3 +57,18 @@ function downloadGuide(trip){
   link.href=url;link.download='TEX-Guia-'+trip.city+'.html';document.body.appendChild(link);link.click();link.remove();
   setTimeout(function(){URL.revokeObjectURL(url);},60000);
 }
+// Mostra o que esta viagem já tem guardado para usar sem internet.
+async function mountOfflineStatus(trip){
+  var box=document.getElementById('offline-status');if(!box)return;
+  var legs=Math.max(0,trip.stops.length-1),paths=0,phrases=(trip.phrases||[]).length,app=false,tiles=0;
+  for(var i=0;i<legs;i++){var mode=savedMode(trip,i);if(routeModes[mode].transit?((trip.transitPoints||{})[legKey(trip.stops,i)+':'+mode]||[]).some(Boolean):storedPath(trip,i,mode))paths++;}
+  try{if('caches' in window){var keys=await caches.keys();app=keys.some(function(k){return k.indexOf('tex-app-')===0;});if(keys.indexOf('tex-mapas')>=0)tiles=(await (await caches.open('tex-mapas')).keys()).length;}}catch(e){}
+  if(!document.body.contains(box))return;
+  function item(ok,text){return '<li class="'+(ok?'ok':'pending')+'">'+(ok?'✓ ':'○ ')+text+'</li>';}
+  box.innerHTML='<h2>Sem internet</h2><ul class="offline-list">'+
+    item(app,app?'App guardado neste aparelho':'App ainda não guardado: abra uma vez com internet')+
+    item(legs&&paths===legs,legs?paths+' de '+legs+' trechos do roteiro com percurso salvo':'Adicione paradas para salvar percursos')+
+    item(tiles>0,tiles?tiles.toLocaleString('pt-BR')+' partes de mapa guardadas (as áreas que você já abriu)':'Nenhum mapa guardado ainda')+
+    item(phrases>0,phrases?phrases+(phrases>1?' frases salvas':' frase salva')+' no guia':'Nenhuma frase salva no guia')+
+    '</ul><p class="note">Antes de viajar, abra com internet cada trecho do roteiro e o mapa do destino: eles ficam guardados. O botão “Baixar guia offline” reúne roteiro, percursos e frases num arquivo.</p>';
+}

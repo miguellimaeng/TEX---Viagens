@@ -75,7 +75,7 @@ function mountHotels(holder,trip,refresh){
   function body(plan,token){return JSON.stringify({city:trip.city,place:cities[trip.city].city+', '+cities[trip.city].country,start:plan.start,end:plan.end,people:Number(plan.people)||1,token:token});}
   function stamp(d){return new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});}
   function saveQuote(btn,name,totalCents,plan,data,extra){
-    var key='hotel|'+name+'|'+plan.start+'|'+plan.end+'|'+totalCents;
+    var key='hotel|'+name+'|'+(extra||'')+'|'+plan.start+'|'+plan.end+'|'+totalCents;
     if((trip.quotes||[]).some(function(q){return q.quoteKey===key;})){btn.disabled=true;btn.textContent='Cotação guardada';return;}
     btn.onclick=function(){
       trip.quotes.push({kind:'Hospedagem',provider:name+' · '+data.nights+(data.nights>1?' noites':' noite')+' · '+dateLabel(plan.start)+' a '+dateLabel(plan.end)+(extra?' · '+extra:'')+' · Google Hotéis',
