@@ -10,13 +10,13 @@ with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); errs=[]
     def dev():
         c=br.new_context(viewport={'width':1280,'height':850}); pg=c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('dialog',lambda d:d.accept()); return pg
-    a=dev(); a.goto(BASE); login(a,'bruno@teste.dev','senha-bruno-456'); a.wait_for_selector('#query')
+    a=dev(); a.goto(BASE); login(a,'bruno@teste.dev','senha-bruno-456'); a.wait_for_function("() => typeof accountUser!=='undefined' && accountUser"); synced(a)
     for city,title in [('Tokyo','Apagar depois'),('Lisbon','Fica')]:
         a.click('#home') if a.locator('#home').count() else None
         a.fill('#query',city); a.click('#results .card >> nth=0'); a.fill('#newtrip [name=title]',title) if a.locator('#newtrip [name=title]').count() else None; a.click('#newtrip .btn')
         a.fill('#add [name=place]','Parada '+city); a.click('#add button')
     synced(a)
-    b=dev(); b.goto(BASE); login(b,'bruno@teste.dev','senha-bruno-456'); b.wait_for_selector('#query'); synced(b)
+    b=dev(); b.goto(BASE); login(b,'bruno@teste.dev','senha-bruno-456'); b.wait_for_function("() => typeof accountUser!=='undefined' && accountUser"); synced(b)
     b.click('#saved'); expect(b.locator('#panel .card')).to_have_count(2)
     b.locator('#panel .card', has_text='Apagar depois').click()
     b.click('#panel .delete-trip'); expect(b.locator('#panel h1')).to_have_text('Minhas viagens')
