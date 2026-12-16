@@ -38,8 +38,10 @@ function offer(item, kind, adults) {
 }
 export default async function flights(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') return res.status(405).end();
-  const body = req.body || {};
+  // No link de teste (protegido pela Vercel) também aceita GET, para conferência automática.
+  const testGet = req.method === 'GET' && process.env.VERCEL_ENV === 'preview';
+  if (req.method !== 'POST' && !testGet) return res.status(405).end();
+  const body = testGet ? {...req.query, adults: Number(req.query.adults || 1)} : (req.body || {});
   const from = codes(body.from), to = codes(body.to), adults = Number(body.adults || 1);
   const start = body.start, end = body.end || '';
   if (!from || !to || from.some(c => to.includes(c)) || !validDate(start) || (end && (!validDate(end) || end < start)) || !Number.isInteger(adults) || adults < 1 || adults > 9)
