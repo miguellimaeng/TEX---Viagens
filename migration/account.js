@@ -95,6 +95,7 @@ function loginScreen(message){
     '<label>Senha<span class="pass"><input name="password" type="password" autocomplete="current-password" required placeholder="Sua senha"><button type="button" class="show-pass" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button></span></label>'+
     '<label class="remember"><input type="checkbox" name="remember" checked> Lembrar neste aparelho</label>'+
     '<p class="login-error" role="alert"></p><button class="login-submit">Entrar</button></form>'+
+    '<div class="google-area" hidden><p class="login-or"><span>ou</span></p><button type="button" class="google-btn">'+GOOGLE_G+'<span>Entrar com Google</span></button></div>'+
     '<p class="login-foot">Seus roteiros ficam na sua conta e abrem em qualquer aparelho.</p></div>';
   document.body.appendChild(box);
   var form=box.querySelector('form'),f=form.elements,error=box.querySelector('.login-error'),submit=box.querySelector('.login-submit');
@@ -102,6 +103,13 @@ function loginScreen(message){
   error.textContent=message||'';
   (remembered?f.password:f.email).focus();
   box.querySelector('.show-pass').onclick=function(){var show=f.password.type==='password';f.password.type=show?'text':'password';this.textContent=show?'Ocultar':'Mostrar';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');};
+  var googleArea=box.querySelector('.google-area');
+  googleEnabled().then(function(on){if(on)googleArea.hidden=false;});
+  box.querySelector('.google-btn').onclick=function(){
+    try{sessionStorage.setItem('tex.viagens.oauthRemember',f.remember.checked?'1':'0');}catch(x){}
+    this.disabled=true;this.querySelector('span').textContent='Abrindo o Google…';
+    location.href=supabaseConfig.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname);
+  };
   form.onsubmit=async function(e){
     e.preventDefault();
     var email=f.email.value.trim(),password=f.password.value;
@@ -120,6 +128,42 @@ function loginScreen(message){
       if(err.kind==='login'){f.password.value='';f.password.focus();}
     }
   };
+}
+// ---------- Entrar com Google ----------
+var GOOGLE_G='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+// O botão só aparece quando o Google está ligado no Supabase.
+async function googleEnabled(){
+  try{var out=await rawSupabase('/auth/v1/settings');return !!(out.response.ok&&out.result&&out.result.external&&out.result.external.google);}catch(e){return false;}
+}
+// Volta do Google: os tokens chegam no endereço (#access_token=…). Guarda a sessão e limpa o endereço.
+function oauthReturn(){
+  var raw=(location.hash||'').replace(/^#/,'');
+  if(!/(^|&)(access_token|error)=/.test(raw)){
+    var q=(location.search||'').replace(/^\?/,'');
+    if(/(^|&)error=/.test(q))raw=q;else return null;
+  }
+  var params={};raw.split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)params[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' '));});
+  try{history.replaceState(null,'',location.pathname);}catch(e){location.hash='';}
+  return params;
+}
+async function finishGoogle(params){
+  if(params.error||!params.access_token||!params.refresh_token){
+    var msg=params.error==='access_denied'?'Entrada com Google cancelada.':'Não foi possível entrar com o Google. Tente novamente.';
+    loginScreen(msg);return;
+  }
+  loginScreen();
+  var card=document.querySelector('#login .login-sub');if(card)card.textContent='Entrando com Google…';
+  try{
+    var out=await rawSupabase('/auth/v1/user',{headers:{Authorization:'Bearer '+params.access_token}});
+    if(!out.response.ok||!out.result||!out.result.id)throw Error('user');
+    var remember=true;try{remember=sessionStorage.getItem('tex.viagens.oauthRemember')!=='0';sessionStorage.removeItem('tex.viagens.oauthRemember');}catch(e){}
+    writeAuth({access_token:params.access_token,refresh_token:params.refresh_token,
+      expires_at:Number(params.expires_at)||Math.floor(Date.now()/1000)+(Number(params.expires_in)||3600),
+      user:{id:out.result.id,email:out.result.email}},remember);
+    try{localStorage.setItem('tex.viagens.lastEmail',remember?out.result.email||'':'');}catch(e){}
+    try{sessionStorage.setItem('tex.viagens.afterLogin','1');}catch(e){}
+    location.reload();
+  }catch(e){loginScreen(e&&e.kind==='network'?e.message:'Não foi possível entrar com o Google. Tente novamente.');}
 }
 function expireSession(){
   clearAuth();
@@ -246,6 +290,8 @@ function importLegacy(){
 // ---------- Inicialização ----------
 (function(){
   if(!LOGIN_REQUIRED){document.documentElement.classList.remove('auth-gate');document.body.classList.remove('locked');return;}
+  var back=oauthReturn();
+  if(back){finishGoogle(back);return;}
   var saved=readAuth();
   if(saved){authStore=saved.store;authSession=saved.data;accountToken=saved.data.access_token;accountUser=saved.data.user;}
   var nav=document.querySelector('header nav');

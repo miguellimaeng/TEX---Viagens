@@ -9,7 +9,7 @@ import path from 'node:path';
 const root = process.argv[2], port = Number(process.argv[3] || 8790);
 const users = {'ana@teste.dev': {id: 'u-ana', password: 'senha-ana-123'}, 'bruno@teste.dev': {id: 'u-bruno', password: 'senha-bruno-456'}};
 const tokens = new Map(), refresh = new Map(), rows = new Map(); // key owner|id
-let accessLifetime = 3600, offline = false;
+let accessLifetime = 3600, offline = false, googleOn = false, googleCancel = false;
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2'};
 
 function send(res, status, body) {
@@ -36,6 +36,18 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/__test/expire') { tokens.clear(); if (url.searchParams.get('refresh')) refresh.clear(); return send(res, 200, {ok: true}); }
   if (url.pathname === '/__test/offline') { offline = url.searchParams.get('on') === '1'; return send(res, 200, {offline}); }
   if (url.pathname === '/__test/rows') return send(res, 200, [...rows.values()]);
+  if (url.pathname === '/__test/google') { googleOn = url.searchParams.get('on') === '1'; return send(res, 200, {googleOn}); }
+  // Entrar com Google (imitação): o navegador vai e volta com os tokens no endereço, como no Supabase.
+  if (url.pathname === '/auth/v1/authorize') {
+    const back = url.searchParams.get('redirect_to') || '/';
+    if (!googleOn) return send(res, 400, {error_code: 'validation_failed', msg: 'Unsupported provider: provider is not enabled'});
+    if (url.searchParams.get('provider') !== 'google') return send(res, 400, {msg: 'bad provider'});
+    if (googleCancel) { res.writeHead(302, {Location: back + '#error=access_denied&error_description=Usu%C3%A1rio+cancelou'}); return res.end(); }
+    const t = issue({id: 'u-ana', email: 'ana@teste.dev'});
+    res.writeHead(302, {Location: back + '#access_token=' + t.access_token + '&expires_at=' + t.expires_at + '&expires_in=' + t.expires_in + '&provider_token=x&refresh_token=' + t.refresh_token + '&token_type=bearer'});
+    return res.end();
+  }
+  if (url.pathname === '/__test/google-cancel') { googleCancel = url.searchParams.get('on') === '1'; return send(res, 200, {googleCancel}); }
   if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/rest/')) {
     if (offline) { req.socket.destroy(); return; }
     if (req.headers.apikey !== 'sb_publishable_teste') return send(res, 401, {message: 'apikey ausente'});
@@ -55,6 +67,8 @@ const server = http.createServer(async (req, res) => {
     }
   }
   if (url.pathname === '/auth/v1/logout') return send(res, 204);
+  if (url.pathname === '/auth/v1/settings') return send(res, 200, {external: {email: true, google: googleOn}});
+  if (url.pathname === '/auth/v1/user') { const u = who(req); return u ? send(res, 200, {id: u.id, email: u.email}) : send(res, 401, {msg: 'invalid JWT'}); }
   if (url.pathname === '/rest/v1/tex_viagens_trips') {
     const user = who(req);
     if (!user) return send(res, 401, {message: 'JWT expired'});

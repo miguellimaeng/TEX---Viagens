@@ -31,6 +31,10 @@ body,header,.atlas{background:#fafaf8;color:#121614}header{height:91px;border:0;
 .login-submit:after{content:'›';font-size:22px;line-height:1}
 .login-submit:hover{background:#2b3134}.login-submit:disabled{opacity:.7}
 #login button:focus-visible,#login input:focus-visible{outline:3px solid #1f8a4c;outline-offset:2px}
+#login .google-area[hidden]{display:none}
+.login-or{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:#8a948f;font-size:13px}.login-or:before,.login-or:after{content:'';flex:1;height:1px;background:#e1e6e3}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px;border:1px solid #d5ddd9;border-radius:999px;background:#fff;color:#15191b;font:bold 16px DM,Arial,sans-serif;cursor:pointer}
+.google-btn:hover{background:#f6f8f7}.google-btn:disabled{opacity:.7}
 .login-foot{display:flex;align-items:center;justify-content:center;gap:8px;margin:22px 0 0;font-size:13px;color:#5c6763}
 .login-foot:before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:#1f8a4c;box-shadow:0 0 0 3px #1f8a4c33}
 @media(max-width:760px){#login{place-items:start center;padding-top:7vh}.login-card{padding:28px 20px 24px}}
