@@ -8,15 +8,17 @@ var destinationIdeas={
 function mountDestinationTools(trip){
   var area=document.getElementById('destination-tools'),city=cities[trip.city],plan=trip.plan||{};
   var abroad=city.country!=='Brasil',places=destinationIdeas[trip.city]||[];
-  area.innerHTML='<details class="quote-form"><summary>Datas, viajantes e origem</summary><form class="trip-settings"><label>Origem<input name="origin" maxlength="120"></label><div class="finance"><label>Ida<input type="date" name="start"></label><label>Volta<input type="date" name="end"></label></div><label>Viajantes<input type="number" min="1" max="99" name="people" required></label><button>Salvar planejamento</button></form></details>'+
-  (places.length?'<details class="quote-form"><summary>Passeios e gastronomia</summary><p>Especialidade local: '+html(places[3])+'.</p>'+places.slice(0,3).map(function(p,i){return '<button type="button" class="add-place" value="'+i+'">Incluir '+html(p)+'</button>';}) .join(' ')+'</details>':'')+
-  '<details class="quote-form wiki-ideas"><summary>Lugares para visitar perto do centro</summary><p class="note">Passeios conhecidos e lugares com artigo na Wikipédia a até 10 km do centro, em português, no idioma do país e em inglês. Ao incluir, a parada já entra com a localização no mapa.</p><button type="button" class="btn find-wiki">Buscar sugestões</button><div class="wiki-results" role="status"></div></details>'+
-  '<details class="quote-form"><summary>Documentos e embarque</summary><p>'+ (abroad?'Confira os requisitos conforme seu passaporte, permanência e eventuais conexões.':'Consulte as orientações de embarque doméstico para os viajantes do projeto.')+'</p><p>'+ (abroad?'Prepare sua lista com nacionalidade, validade do passaporte, duração e motivo da viagem. Requisitos individuais ainda aguardam verificação.':'Para adultos brasileiros em voos domésticos, a ANAC orienta apresentar documento oficial de identificação com foto. Menores e estrangeiros têm condições específicas.')+'</p><label>Minha lista de documentos<textarea maxlength="1800" rows="3"></textarea></label><button class="save-doc">Salvar lista</button></details>'+
-  '<button type="button" class="go-fares">Ver cotações no app</button>';
-  area.querySelector('.go-fares').onclick=function(){document.getElementById('passagens').scrollIntoView({block:'start'});};
-  var f=area.querySelector('form'),x=f.elements;
+  var datesArea=document.getElementById('trip-dates'),docsArea=document.getElementById('documents');
+  datesArea.innerHTML='<details class="quote-form"><summary>Datas, viajantes e origem<small class="dates-now"></small></summary><form class="trip-settings"><div class="finance"><label>Ida<input type="date" name="start"></label><label>Volta<input type="date" name="end"></label></div><div class="finance"><label>Viajantes<input type="number" min="1" max="99" name="people" required></label><label>Saindo de<input name="origin" maxlength="120" placeholder="Sua cidade"></label></div><button class="btn">Salvar</button></form></details>';
+  area.innerHTML=(places.length?'<details class="quote-form"><summary>Passeios e gastronomia</summary><p>Especialidade local: '+html(places[3])+'.</p>'+places.slice(0,3).map(function(p,i){return '<button type="button" class="add-place" value="'+i+'">Incluir '+html(p)+'</button>';}) .join(' ')+'</details>':'')+
+  '<details class="quote-form wiki-ideas"><summary>Lugares para visitar perto do centro</summary><p class="note">Passeios conhecidos a até 10 km do centro, segundo a Wikipédia. Ao incluir, a parada já entra com a localização no mapa.</p><button type="button" class="btn find-wiki">Buscar sugestões</button><div class="wiki-results" role="status"></div></details>';
+  docsArea.innerHTML='<details class="quote-form"><summary>Documentos e embarque</summary><p>'+ (abroad?'Confira os requisitos conforme seu passaporte, permanência e eventuais conexões.':'Consulte as orientações de embarque doméstico para os viajantes.')+'</p><p>'+ (abroad?'Prepare sua lista com nacionalidade, validade do passaporte, duração e motivo da viagem. O app não verifica os requisitos do seu caso.':'Para adultos brasileiros em voos domésticos, a ANAC orienta apresentar documento oficial de identificação com foto. Menores e estrangeiros têm condições específicas.')+'</p><label>Minha lista de documentos<textarea maxlength="1800" rows="3"></textarea></label><button class="save-doc">Salvar lista</button></details>';
+  var f=datesArea.querySelector('form'),x=f.elements;
+  function dayLabel(v){return new Date(v+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short'}).replace('.','');}
+  function showDates(){datesArea.querySelector('.dates-now').textContent=plan.start?dayLabel(plan.start)+(plan.end?' a '+dayLabel(plan.end):'')+' · '+(plan.people||1)+((plan.people||1)>1?' viajantes':' viajante')+(plan.origin?' · saindo de '+plan.origin:''):'Toque para preencher: usamos na busca de voos e hotéis';}
+  showDates();
   x.origin.value=plan.origin||'';x.start.value=plan.start||'';x.end.value=plan.end||'';x.people.value=plan.people||1;
-  f.onsubmit=function(e){e.preventDefault();if(x.start.value&&x.end.value&&x.end.value<x.start.value){notify('A volta deve ser posterior ou igual à ida.');return;}trip.plan=plan={origin:x.origin.value.trim(),start:x.start.value,end:x.end.value,people:Number(x.people.value)};if(persist())notify('Planejamento salvo.');mountPlanning(trip);};
+  f.onsubmit=function(e){e.preventDefault();if(x.start.value&&x.end.value&&x.end.value<x.start.value){notify('A volta deve ser posterior ou igual à ida.');return;}trip.plan=plan={origin:x.origin.value.trim(),start:x.start.value,end:x.end.value,people:Number(x.people.value)};if(persist())notify('Datas salvas.');showDates();datesArea.querySelector('details').open=false;mountPlanning(trip);};
   Array.prototype.forEach.call(area.querySelectorAll('.add-place'),function(b){b.onclick=function(){trip.stops.push(places[Number(b.value)]);persist();editor(trip.id);notify('Parada adicionada.');};});
   var wiki=area.querySelector('.find-wiki'),wikiOut=area.querySelector('.wiki-results');
   wiki.onclick=async function(){
@@ -38,8 +40,8 @@ function mountDestinationTools(trip){
     }catch(e){wikiOut.textContent='Não foi possível consultar a Wikipédia agora.';}
     finally{wiki.disabled=false;}
   };
-  var notes=area.querySelector('textarea');notes.value=trip.documentNotes||'';
-  area.querySelector('.save-doc').onclick=function(){trip.documentNotes=notes.value.trim();if(persist())notify('Lista salva.');};
+  var notes=docsArea.querySelector('textarea');notes.value=trip.documentNotes||'';
+  docsArea.querySelector('.save-doc').onclick=function(){trip.documentNotes=notes.value.trim();if(persist())notify('Lista salva.');};
 }
 function mountDayPlan(trip){
   var area=document.getElementById('days');

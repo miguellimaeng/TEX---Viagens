@@ -23,29 +23,22 @@ function mountTravelMode(trip){
     '<button type="button" class="btn arrived">Cheguei</button><button type="button" class="with-photo">Registrar com foto</button></div>';
   var spend=document.createElement('button');
   spend.type='button';spend.textContent='Registrar gasto';
-  box.appendChild(spend);
+  var extra=document.createElement('div');extra.className='row';box.appendChild(extra);
+  extra.appendChild(spend);
   var download=document.createElement('button');
   download.type='button';download.textContent='Baixar guia offline';
   download.onclick=function(){downloadGuide(trip);};
-  box.appendChild(download);
-  var phrases=document.createElement('button');
-  phrases.type='button';phrases.textContent='Frases de viagem';
-  phrases.onclick=function(){
-    var section=document.querySelector('#phrases details');
-    section.open=true;section.scrollIntoView({block:'start'});section.querySelector('summary').focus();
-  };
-  box.appendChild(phrases);
+  extra.appendChild(download);
   spend.onclick=function(){
-    var details=document.querySelector('#expenses details');
+    var details=openInTrip('gastos','#expenses details','center');
     details.open=true;
     var select=details.querySelector('[name=stop]');
     select.value=index<0?'':trip.stopIds[index];
-    details.scrollIntoView({block:'center'});
     details.querySelector('[name=description]').focus();
   };
   if(index<0)return;
   var route=box.querySelector('.view-leg');
-  if(route)route.onclick=function(){document.querySelector('#planning [data-leg="'+(index-1)+'"]').click();};
+  if(route)route.onclick=function(){showTab('roteiro');document.querySelector('#legs [data-leg="'+(index-1)+'"]').click();};
   box.querySelector('.with-photo').onclick=function(){
     var form=document.querySelector('#diary .capture');
     form.elements.place.selectedIndex=index;

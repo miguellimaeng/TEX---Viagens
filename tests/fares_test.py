@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg=b.new_context(viewport={'width':1366,'height':900}).new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     reqs=[]; pg.on('request',lambda r: reqs.append(r.post_data) if r.url.endswith('/api/voos') else None)
     pg.goto(BASE); pg.evaluate("localStorage.clear()"); pg.reload()
-    pg.fill('#query','Florianópolis'); pg.click('#results .card >> nth=0'); pg.click('#newtrip .btn')
+    pg.fill('#query','Florianópolis'); pg.click('#results .card >> nth=0'); pg.click('#newtrip .btn'); pg.click('#tab-reservas')
     pg.click('summary:has-text("Datas, viajantes e origem")')
     pg.fill('.trip-settings [name=start]','2027-01-20'); pg.fill('.trip-settings [name=end]','2027-01-23'); pg.fill('.trip-settings [name=people]','2')
     pg.click('.trip-settings button')
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     pg.click('#offers [data-choice="0"]'); expect(pg.locator('#quote-total')).to_contain_text('Planejado (cotações escolhidas): R$ 1.390,00')
     print('hotéis e orçamento OK')
     # Tóquio: grupo Haneda + Narita
-    pg.click('#explore'); pg.fill('#query','Tóquio'); pg.click('#results .card >> nth=0'); pg.click('#newtrip .btn')
+    pg.click('#explore'); pg.fill('#query','Tóquio'); pg.click('#results .card >> nth=0'); pg.click('#newtrip .btn'); pg.click('#tab-reservas')
     print('destino Tóquio:', pg.locator('.fare-search [name=arrival]').input_value())
     pg.locator('.fare-search [name=origin]').fill('Tóquio'); pg.wait_for_timeout(300)
     opts=pg.eval_on_selector_all('#fare-airports option','els=>els.map(e=>e.value).slice(0,4)'); print('sugestões "Tóquio":', opts)

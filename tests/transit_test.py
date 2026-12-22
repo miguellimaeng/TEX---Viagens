@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.evaluate("localStorage.clear()"); pg.reload()
     pg.fill('#query','Rio de Janeiro'); pg.click('#results .card >> nth=0'); pg.click('#newtrip .btn')
     pg.click('[data-action="suggest"]')
-    pg.click('#planning [data-leg="0"]'); pg.click('#leg-view [data-mode="bus"]')
+    pg.click('#legs [data-leg="0"]'); pg.click('#leg-view [data-mode="bus"]')
     plan=pg.locator('.transit-plan'); expect(plan.locator('details')).to_have_count(1)
     steps=plan.locator('li').all_inner_texts(); print('\n'.join(steps))
     assert 'ônibus 100' in steps[1] and 'sentido Metrô General Osório' in steps[1] and 'desça em BRS 1,3,I: Hilário de Gouveia às 10:37' in steps[1]

@@ -14,7 +14,7 @@ with sync_playwright() as p:
     a.click('#saved'); expect(a.locator('.backup-save')).to_be_disabled()
     a.click('#explore'); a.fill('#query','Florianópolis'); a.click('#results .card >> nth=0'); a.click('#newtrip .btn')
     a.fill('#add [name=place]','Mercado Público'); a.click('#add button')
-    a.fill('.fare-search [name=outbound]','2027-03-10'); a.fill('.fare-search [name=inbound]','2027-03-14'); a.fill('.fare-search [name=adults]','2'); a.click('.fare-search .btn')
+    a.click('#tab-reservas'); a.fill('.fare-search [name=outbound]','2027-03-10'); a.fill('.fare-search [name=inbound]','2027-03-14'); a.fill('.fare-search [name=adults]','2'); a.click('.fare-search .btn')
     expect(a.locator('.fare-search .source-note')).to_contain_text('pausados enquanto o login está desligado')
     legs=[unquote(x.get_attribute('href')) for x in a.locator('.fare-search .outside').all()]; print(legs)
     assert len(legs)==2 and 'Flights to FLN from GIG on 2027-03-10 oneway' in legs[0] and 'Flights to GIG from FLN on 2027-03-14 oneway' in legs[1]

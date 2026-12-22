@@ -28,15 +28,16 @@ function mountPlanning(trip) {
     var previous = trip.stops[index];
     return '<li><button type="button" data-leg="'+index+'">'+html(previous)+' → '+html(stop)+'<small>'+routeModes[savedMode(trip,index)].label+'</small></button></li>';
   });
-  root.innerHTML = (links.length ? '<h2>Percursos do roteiro</h2><p class="note">Selecione um trecho para ver o percurso no mapa.</p><ol class="walks">'+links.join('')+'</ol><div id="leg-view"></div>' : '') +
-    '<h2>Cotações da viagem</h2><p class="note">Compare as passagens abaixo e escolha quais valores usar no orçamento.</p>' +
+  var legs = document.getElementById('legs');
+  legs.innerHTML = links.length ? '<h2>Percursos do roteiro</h2><p class="note">Selecione um trecho para ver o percurso no mapa.</p><ol class="walks">'+links.join('')+'</ol><div id="leg-view"></div>' : '';
+  root.innerHTML = '<h2>Passagens e hotéis</h2><p class="note">Compare os preços e marque os que quer usar no orçamento.</p>' +
     '<div id="passagens" class="live-prices"></div><div class="compare"></div><div id="offers"></div><details class="quote-form"><summary>Adicionar cotação manual</summary><form>' +
     '<label>Categoria<select name="kind"><option>Passagem</option><option>Hospedagem</option></select></label>' +
     '<label>Oferta e fornecedor<input name="provider" maxlength="160" placeholder="Ex.: Hotel no Centro · site oficial" required></label>' +
     '<label>Valor total do grupo (R$)<input name="amount" type="number" step=".01" min=".01" max="999999999" required></label>' +
     '<label>Link da oferta (opcional)<input name="url" type="url" placeholder="https://"></label>' +
     '<button class="btn">Salvar cotação</button></form></details><p class="quote-total" id="quote-total"></p>';
-  if (links.length) bindRouteMap(root, trip, city);
+  if (links.length) bindRouteMap(legs, trip, city);
   var offers = root.querySelector('#offers');
   function render() {
     var summary=root.querySelector('.compare');summary.textContent='';

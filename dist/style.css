@@ -113,3 +113,26 @@ main{grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);min-height:calc(100
 .bag-warn{margin:8px 0;padding:8px 12px;border-radius:10px;background:#fff7e6;border:1px solid #f5d9a8;color:#6b4a12;font-size:.9rem}
 .bag-warn a{color:#6b4a12;font-weight:600}
 .outside-links .outside{display:inline-block;text-decoration:none;padding:10px 16px;border-radius:40px;min-height:44px;line-height:24px}
+
+/* Tela inicial e abas da viagem */
+.home-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.home-head h1{font-size:clamp(32px,2.8vw,44px);letter-spacing:-.6px}.home-head .ghost{flex:none}
+#world-map:not(:empty){margin:0 0 14px;border-radius:14px;overflow:hidden;isolation:isolate}
+#destination-map{margin-top:18px;border-radius:14px;overflow:hidden;isolation:isolate}
+#newtrip{display:grid;gap:12px;margin-top:18px}#newtrip .note{margin:0}#newtrip .btn{justify-self:start;min-height:46px;padding:10px 22px}
+#results .more-places{display:block;width:100%;margin:14px 0;min-height:46px}
+.trip-tabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(4,auto);gap:2px;margin:16px 0 4px;padding:4px;background:#eef1ef;border-radius:999px}
+.trip-tabs button{min-height:44px;padding:8px 6px;border:0;border-radius:999px;background:transparent;color:#4b5652;font-weight:bold;font-size:15px;white-space:nowrap}
+.trip-tabs button[aria-selected=true]{background:#15191b;color:#fff}
+.pane>h2:first-child,.pane>:first-child>h2:first-child{margin-top:20px}
+.pane .quote-form summary{padding:2px 0}
+#trip-dates .dates-now{display:block;margin:4px 0 0 18px;font-weight:normal;font-size:14px;color:#5c6763}
+#destination-tools{margin-top:14px}
+.danger-zone #cloud-save .note{margin:0 0 12px}
+@media(max-width:760px){
+ .hero-count strong{font-size:clamp(52px,17vw,76px)}#sphere{width:min(72vw,34vh)}.mapbottom span{display:none}.mapbottom{justify-content:flex-end}
+ .searching .atlas,.choosing .atlas{display:none}
+ .in-trip header .search{display:none}
+ #panel .hero{height:140px}
+ .trip-tabs button{font-size:14px;padding:8px 2px}
+}
+#travel-mode button{font-size:15px;border-radius:999px}.trip-map:empty{display:none}@media(max-width:760px){.searching #panel,.choosing #panel,.editing #panel{min-height:calc(100vh - 60px)}}
