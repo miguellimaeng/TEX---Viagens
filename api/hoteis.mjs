@@ -1,5 +1,6 @@
 // Busca de hotéis no Google Hotéis via SerpApi (chave só no servidor).
 // Modo lista: destino + datas + hóspedes. Modo vendedores: property_token de um hotel da lista.
+import {accessProblem} from './_acesso.mjs';
 const destinations = {
   florianopolis: 'Florianópolis, Brasil', rio: 'Rio de Janeiro, Brasil',
   salvador: 'Salvador, Brasil', lisboa: 'Lisboa, Portugal'
@@ -13,15 +14,6 @@ function cents(v) { return Number.isFinite(v) && v > 0 ? Math.round(v * 100) : n
 function rate(r) {
   if (!r) return {};
   return {afterTaxes: cents(r.extracted_after_taxes_fees ?? r.extracted_lowest), beforeTaxes: cents(r.extracted_before_taxes_fees)};
-}
-async function signedIn(req) {
-  if (process.env.VERCEL_ENV === 'preview') return true;
-  const token = req.headers.authorization;
-  if (!token?.startsWith('Bearer ')) return false;
-  const auth = await fetch(new URL('/auth/v1/user', process.env.SUPABASE_URL), {
-    headers: {Authorization: token, apikey: process.env.SUPABASE_PUBLISHABLE_KEY}, signal: AbortSignal.timeout(5000)
-  });
-  return auth.ok;
 }
 export default async function hotels(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -39,7 +31,8 @@ export default async function hotels(req, res) {
     return res.status(503).json({error: 'A consulta automática de hotéis aguarda a chave do fornecedor neste ambiente. Você pode guardar uma cotação manual abaixo.'});
   const nights = Math.round((Date.parse(end) - Date.parse(start)) / 86400000);
   try {
-    if (!(await signedIn(req))) return res.status(401).json({error: 'Entre na sua conta para consultar hotéis.'});
+    const problem = await accessProblem(req);
+    if (problem) return res.status(problem.status).json({error: problem.error});
     const params = new URLSearchParams({engine: 'google_hotels', q: place, check_in_date: start, check_out_date: end,
       adults: String(people), currency: 'BRL', hl: 'pt', gl: 'br', api_key: process.env.SERPAPI_KEY});
     if (token) params.set('property_token', token);

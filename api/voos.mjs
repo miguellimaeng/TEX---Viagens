@@ -1,6 +1,6 @@
 // Busca de passagens (nacionais e internacionais) no Google Voos via SerpApi.
-// A chave SERPAPI_KEY fica só no servidor. Em produção exige conta conectada;
-// nas versões de teste (Preview) a proteção de acesso da Vercel já restringe quem abre o link.
+// A chave SERPAPI_KEY fica só no servidor. Quem pode buscar: ver _acesso.mjs.
+import {accessProblem} from './_acesso.mjs';
 const IATA = /^[A-Z]{3}$/;
 function codes(value) {
   const list = String(value || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
@@ -8,15 +8,6 @@ function codes(value) {
 }
 function validDate(s) {
   return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
-}
-async function signedIn(req) {
-  if (process.env.VERCEL_ENV === 'preview') return true;
-  const authorization = req.headers.authorization;
-  if (!authorization?.startsWith('Bearer ')) return false;
-  const auth = await fetch(new URL('/auth/v1/user', process.env.SUPABASE_URL), {
-    headers: {Authorization: authorization, apikey: process.env.SUPABASE_PUBLISHABLE_KEY}, signal: AbortSignal.timeout(5000)
-  });
-  return auth.ok;
 }
 function offer(item, kind, adults) {
   const legs = Array.isArray(item.flights) ? item.flights : [];
@@ -48,7 +39,8 @@ export default async function flights(req, res) {
     return res.status(400).json({error: 'Confira aeroportos, datas e número de viajantes (1 a 9).'});
   if (!process.env.SERPAPI_KEY) return res.status(503).json({error: 'A busca de passagens aguarda a chave do fornecedor neste ambiente.'});
   try {
-    if (!(await signedIn(req))) return res.status(401).json({error: 'Entre na sua conta para buscar passagens.'});
+    const problem = await accessProblem(req);
+    if (problem) return res.status(problem.status).json({error: problem.error});
     const params = new URLSearchParams({engine: 'google_flights', departure_id: from.join(','), arrival_id: to.join(','), outbound_date: start,
       type: end ? '1' : '2', adults: String(adults), currency: 'BRL', hl: 'pt', gl: 'br', api_key: process.env.SERPAPI_KEY});
     if (end) params.set('return_date', end);

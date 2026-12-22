@@ -12,4 +12,4 @@ const ok = await run({from: 'GIG,SDU', to: 'FLN', start: '2027-01-20', end: '202
 console.log('status', ok.code, 'ofertas', ok.d.offers.length, 'parâmetros:', asked.searchParams.get('departure_id'), asked.searchParams.get('type'), 'adultos', asked.searchParams.get('adults'));
 console.log(ok.d.offers.map(o => `${o.airline} ${o.from}->${o.to} paradas=${o.stops} total=${o.totalCents} pessoa=${o.perPersonCents} bagagem=${o.baggage}`).join('\n'));
 const bad = await run({from: 'GIG', to: 'GIG', start: '2027-01-20', adults: 2}); console.log('mesmo aeroporto ->', bad.code);
-process.env.VERCEL_ENV = 'production'; const noauth = await run({from: 'GIG', to: 'FLN', start: '2027-01-20', adults: 1}); console.log('produção sem login ->', noauth.code);
+process.env.VERCEL_ENV = 'production'; const noauth = await run({from: 'GIG', to: 'FLN', start: '2027-01-20', adults: 1}); console.log('produção fora do app ->', noauth.code);
