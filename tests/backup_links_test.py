@@ -16,8 +16,8 @@ with sync_playwright() as p:
     a.fill('#add [name=place]','Mercado Público'); a.click('#add button')
     a.fill('.fare-search [name=outbound]','2027-03-10'); a.fill('.fare-search [name=inbound]','2027-03-14'); a.fill('.fare-search [name=adults]','2'); a.click('.fare-search .btn')
     expect(a.locator('.fare-search .source-note')).to_contain_text('pausados enquanto o login está desligado')
-    href=unquote(a.locator('.fare-search .outside').get_attribute('href')); print(href)
-    assert 'to FLN on 2027-03-10 through 2027-03-14 for 2 adults' in href
+    legs=[unquote(x.get_attribute('href')) for x in a.locator('.fare-search .outside').all()]; print(legs)
+    assert len(legs)==2 and 'Flights to FLN from GIG on 2027-03-10 oneway' in legs[0] and 'Flights to GIG from FLN on 2027-03-14 oneway' in legs[1]
     a.click('.hotel-search > .btn'); expect(a.locator('.hotel-search .outside')).to_have_count(2)
     href=a.locator('.hotel-search .outside').first.get_attribute('href'); assert 'checkin=2027-03-10&checkout=2027-03-14&group_adults=2' in href, href
     a.locator('#passagens').screenshot(path='/tmp/tex-shots/links.png')

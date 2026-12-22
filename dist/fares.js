@@ -105,8 +105,8 @@ function mountFareCalendar(holder,trip,refresh){
       data.key=from.codes.join()+to.codes.join()+f.outbound.value+f.inbound.value+adults;
       note.textContent=data.offers.length?data.offers.length+' ofertas · Google Voos · '+from.codes.join('/')+' → '+to.codes.join('/'):'Nenhum voo encontrado para essas datas.';
       data.offers.forEach(function(o){output.appendChild(card(o,data));});
-      if(!data.offers.length)output.appendChild(outsideLinks(flightLinks(from,to,f.outbound.value,f.inbound.value,adults)));
-    }catch(err){if(seq===version){note.textContent=err instanceof TypeError||err instanceof SyntaxError?'Sem resposta da busca. Verifique a internet e tente novamente.':err.message;output.textContent='';output.appendChild(outsideLinks(flightLinks(from,to,f.outbound.value,f.inbound.value,adults)));}}
+      if(!data.offers.length)output.appendChild(outsideLinks(flightLinks(from,to,f.outbound.value,f.inbound.value),'confira lá o número de viajantes'+(f.inbound.value?' e compare também o preço de ida e volta juntas.':'.')));
+    }catch(err){if(seq===version){note.textContent=err instanceof TypeError||err instanceof SyntaxError?'Sem resposta da busca. Verifique a internet e tente novamente.':err.message;output.textContent='';output.appendChild(outsideLinks(flightLinks(from,to,f.outbound.value,f.inbound.value),'confira lá o número de viajantes'+(f.inbound.value?' e compare também o preço de ida e volta juntas.':'.')));}}
     finally{button.disabled=false;}
   };
 }

@@ -1,16 +1,19 @@
 'use strict';
 // Links diretos quando a busca de preços dentro do app não está disponível,
 // e cópia de segurança das viagens em arquivo (importante enquanto o login está desligado).
-function outsideLinks(items){
+function outsideLinks(items,note){
   var box=document.createElement('div');box.className='outside-links';
-  var p=document.createElement('p');p.className='note';p.textContent='Continue no site do buscador:';box.appendChild(p);
+  var p=document.createElement('p');p.className='note';p.textContent='Continue no site do buscador:'+(note?' '+note:'');box.appendChild(p);
   var row=document.createElement('div');row.className='row';box.appendChild(row);
   items.forEach(function(item){var a=document.createElement('a');a.className='btn outside';a.target='_blank';a.rel='noopener';a.href=item[1];a.textContent=item[0]+' ↗';row.appendChild(a);});
   return box;
 }
-function flightLinks(from,to,start,end,adults){
-  var q='Flights from '+from.codes[0]+' to '+to.codes[0]+' on '+start+(end?' through '+end:' one way')+' for '+adults+(adults>1?' adults':' adult');
-  return [['Google Voos','https://www.google.com/travel/flights?hl=pt-BR&curr=BRL&q='+encodeURIComponent(q)]];
+// O Google Voos só preenche tudo sozinho com um trecho por link; por isso ida e volta são separados.
+function flightLinks(from,to,start,end){
+  function leg(a,b,date){return 'https://www.google.com/travel/flights?hl=pt-BR&curr=BRL&q='+encodeURIComponent('Flights to '+b.codes[0]+' from '+a.codes[0]+' on '+date+' oneway');}
+  var list=[['Google Voos'+(end?' · ida':''),leg(from,to,start)]];
+  if(end)list.push(['Google Voos · volta',leg(to,from,end)]);
+  return list;
 }
 function hotelLinks(city,plan){
   var name=city.city+', '+city.country,people=Number(plan.people)||1;
