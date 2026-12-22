@@ -2,7 +2,7 @@
 // O app (telas, scripts, base mundial) fica guardado no aparelho; as buscas de preços sempre vão à internet.
 var VERSION='__VERSION__';
 var APP='tex-app-'+VERSION, MAPS='tex-mapas', EXTRA='tex-extra';
-var SHELL=['./','index.html','style.css','config.js','account.js','world-data.js','world.js','app.js','globe.js','routes.js','expenses.js','fares.js','services.js','companion.js','phrases.js','offline.js','approve.js','travel-mode.js','diary.js','destination.js','cloud.js','planning.js','manifest.webmanifest',
+var SHELL=['./','index.html','style.css','config.js','account.js','world-data.js','world.js','app.js','globe.js','routes.js','expenses.js','fares.js','services.js','companion.js','phrases.js','offline.js','approve.js','travel-mode.js','diary.js','destination.js','cloud.js','backup.js','planning.js','manifest.webmanifest',
   'assets/leaflet/leaflet.js','assets/leaflet/leaflet.css','assets/leaflet/images/marker-icon.png','assets/leaflet/images/marker-shadow.png','assets/leaflet/images/layers.png',
   'assets/atlas.png','assets/BarlowCondensed_700Bold.ttf','assets/DMSans_400Regular.ttf','assets/icon-192.png','assets/apple-touch-icon.png',
   'assets/florianopolis.jpg','assets/rio.jpg','assets/salvador.jpg','assets/lisboa.jpg'];

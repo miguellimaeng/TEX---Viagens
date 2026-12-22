@@ -101,11 +101,12 @@ function mountFareCalendar(holder,trip,refresh){
       var headers={'Content-Type':'application/json'};if(typeof accountToken!=='undefined'&&accountToken)headers.Authorization='Bearer '+accountToken;
       var response=await fetch('/api/voos',{method:'POST',headers:headers,body:JSON.stringify({from:from.codes.join(','),to:to.codes.join(','),start:f.outbound.value,end:f.inbound.value,adults:adults})});
       var data=await response.json();if(seq!==version)return;
-      if(!response.ok)throw Error(data.error||'Busca indisponível.');
+      if(!response.ok)throw Error(searchError(response.status,data.error));
       data.key=from.codes.join()+to.codes.join()+f.outbound.value+f.inbound.value+adults;
       note.textContent=data.offers.length?data.offers.length+' ofertas · Google Voos · '+from.codes.join('/')+' → '+to.codes.join('/'):'Nenhum voo encontrado para essas datas.';
       data.offers.forEach(function(o){output.appendChild(card(o,data));});
-    }catch(err){if(seq===version)note.textContent=err.message||'Busca indisponível. Tente novamente.';}
+      if(!data.offers.length)output.appendChild(outsideLinks(flightLinks(from,to,f.outbound.value,f.inbound.value,adults)));
+    }catch(err){if(seq===version){note.textContent=err instanceof TypeError||err instanceof SyntaxError?'Sem resposta da busca. Verifique a internet e tente novamente.':err.message;output.textContent='';output.appendChild(outsideLinks(flightLinks(from,to,f.outbound.value,f.inbound.value,adults)));}}
     finally{button.disabled=false;}
   };
 }

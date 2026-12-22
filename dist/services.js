@@ -94,7 +94,8 @@ function mountHotels(holder,trip,refresh){
     try{
       var response=await fetch('/api/hoteis',{method:'POST',headers:headers(),body:body(plan)});
       var data=await response.json();
-      if(!response.ok)throw Error(data.error||'Consulta indisponível.');
+      if(!response.ok)throw Error(searchError(response.status,data.error));
+      if(!data.offers.length)output.appendChild(outsideLinks(hotelLinks(cities[trip.city],plan)));
       status.textContent=data.offers.length?data.offers.length+' hospedagens · '+data.nights+(data.nights>1?' noites':' noite')+' · '+data.people+(data.people>1?' adultos':' adulto')+' · Google Hotéis · consulta em '+stamp(data.observed):'Nenhuma hospedagem retornada para estas datas.';
       data.offers.forEach(function(o){
         var el=document.createElement('article');el.className='offer hotel';
@@ -122,6 +123,6 @@ function mountHotels(holder,trip,refresh){
         };
         output.appendChild(el);
       });
-    }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+    }catch(error){status.textContent=error instanceof TypeError||error instanceof SyntaxError?'Sem resposta da busca. Verifique a internet e tente novamente.':error.message;output.textContent='';output.appendChild(outsideLinks(hotelLinks(cities[trip.city],plan)));}finally{button.disabled=false;}
   };
 }
